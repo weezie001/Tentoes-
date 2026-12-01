@@ -1,0 +1,40 @@
+import { requireStaff } from '@/lib/auth';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { ProductForm, Result, StaffHeading, Status } from '@/components/staff';
+import { rows } from '@/lib/db';
+import type { Product } from '@/lib/types';
+import { saveVariant } from '../../actions';
+
+type Option = { id: string; size: string; colour: string; stock: number; held: number; active: boolean };
+function VariantForm({ product, option }: { product: string; option?: Option }) {
+  return <form action={saveVariant} className="variant-form">
+    <input type="hidden" name="product" value={product} />
+    {option && <input type="hidden" name="id" value={option.id} />}
+    <label>Size<input name="size" required maxLength={24} defaultValue={option?.size} placeholder="M" /></label>
+    <label>Colour<input name="colour" required maxLength={40} defaultValue={option?.colour} placeholder="Black" /></label>
+    <label>Stock on hand<input type="number" min="0" max="100000" required name="stock" defaultValue={option?.stock ?? 0} /></label>
+    {option && <p className="stock-count"><strong>{option.stock - option.held}</strong> available<br />{option.held} reserved</p>}
+    <label className="checkbox"><input name="active" type="checkbox" defaultChecked={option?.active ?? true} /> Active</label>
+    <button className="button dark small" type="submit">{option ? 'Save option' : 'Add option'}</button>
+  </form>;
+}
+
+export default async function StaffProduct({ params, searchParams }: { params: Promise<{id: string}>; searchParams: Promise<{result?: string}> }) {
+  await requireStaff();
+  const { id } = await params;
+  if (!/^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/.test(id)) notFound();
+  const [product] = await rows<Omit<Product, 'variants'> & { status: string }>('SELECT * FROM products WHERE id = $1', [id]);
+  if (!product) notFound();
+  const variants = await rows<Option>(`SELECT v.*, COALESCE((
+    SELECT SUM(i.quantity) FROM order_items i JOIN orders o ON o.id = i.order_id
+    WHERE i.variant_id = v.id AND o.payment_status = 'pending' AND o.reservation_until > now()
+  ),0)::integer AS held FROM variants v WHERE product_id = $1 ORDER BY colour, array_position(ARRAY['XS','S','M','L','XL','XXL'],size) NULLS LAST,size`, [id]);
+  return <><Link href="/admin/products" className="underlined">All products</Link><StaffHeading title={product.name}><Status value={product.status} /></StaffHeading><Result value={(await searchParams).result} />
+    <section className="staff-box"><h2>Product details</h2><ProductForm product={product} /></section>
+    <section className="staff-box"><h2>Sizes and stock</h2><p>Stock on hand includes quantities reserved for shoppers at checkout.</p>
+      {variants.map(option => <VariantForm key={option.id} product={id} option={option} />)}
+      <h3>New option</h3><VariantForm product={id} />
+    </section>
+  </>;
+}

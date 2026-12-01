@@ -1,0 +1,37 @@
+export type StoreMode = 'preview' | 'rehearsal' | 'test' | 'live';
+
+export type Variant = {
+  id: string;
+  size: string;
+  colour: string;
+  available: number;
+};
+
+export type Product = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  collection: string;
+  price_kobo: number;
+  image_url: string;
+  image_alt: string;
+  variants: Variant[];
+};
+
+export type CartEntry = { variantId: string; quantity: number };
+export type DeliveryZone = { id: string; name: string; fee_kobo: number; estimate: string };
+export type QuoteLine = CartEntry & {
+  name: string;
+  slug: string;
+  size: string;
+  colour: string;
+  image: string;
+  price: number;
+  available: number;
+  problem?: string;
+};
+
+export function money(kobo: number) {
+  return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: kobo % 100 ? 2 : 0 }).format(kobo / 100);
+}

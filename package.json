@@ -1,0 +1,40 @@
+{
+  "name": "tentoes-phase-one",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --hostname 127.0.0.1",
+    "build": "next build",
+    "start": "next start --hostname 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "db:migrate": "node scripts/migrate.mjs",
+    "admin:password-hash": "node scripts/password-hash.mjs",
+    "cf:build": "opennextjs-cloudflare build",
+    "cf:preview": "opennextjs-cloudflare preview",
+    "cf:deploy": "opennextjs-cloudflare deploy",
+    "review": "node scripts/review.mjs",
+    "test:review": "node scripts/test-review.mjs"
+  },
+  "dependencies": {
+    "@fontsource/barlow-condensed": "^5",
+    "@fontsource/dm-sans": "^5",
+    "@fontsource/instrument-serif": "^5.3.0",
+    "@fontsource/space-grotesk": "^5.3.0",
+    "@opennextjs/cloudflare": "^1",
+    "next": "^15.5",
+    "pg": "^8",
+    "react": "^19",
+    "react-dom": "^19",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.4",
+    "@electric-sql/pglite-socket": "^0.1",
+    "@types/node": "^22",
+    "@types/pg": "^8",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "typescript": "^5.9",
+    "wrangler": "^4"
+  }
+}

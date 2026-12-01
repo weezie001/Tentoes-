@@ -1,0 +1,19 @@
+{
+  "name": "tentoes-store",
+  "main": "worker.ts",
+  "compatibility_date": "2026-11-26",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "tentoes-store" }],
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<HYPERDRIVE_ID>" }],
+  "r2_buckets": [{ "binding": "PRODUCT_MEDIA", "bucket_name": "<PRODUCT_MEDIA_BUCKET>" }],
+  "send_email": [{ "name": "EMAIL" }],
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "observability": { "enabled": true },
+  "vars": {
+    "TENTOES_ENV": "staging",
+    "APP_ORIGIN": "https://<store-host>",
+    "EMAIL_FROM": "orders@<store-domain>",
+    "SUPPORT_TO": "support@<store-domain>"
+  }
+}
