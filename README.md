@@ -27,6 +27,10 @@ pnpm review
 - The local PostgreSQL data persists in `.local/review`. Sample product prices, sizes, stock and delivery fees belong to the rehearsal database. Use `TENTOES_REVIEW_DATA` to point a rehearsal at a separate local database.
 - With the local server active, `pnpm test:review` exercises the store API and order flow using disposable synthetic orders. `pnpm build` verifies the production Next.js build. Use `pnpm review --production` to review that build.
 
+## Publish a client review
+
+Use a separate Cloudflare Worker with `TENTOES_ENV=client-review`, `workers_dev` enabled, and `APP_ORIGIN` set to its exact HTTPS origin. Use the Worker, assets, and self-reference settings in `wrangler.example.jsonc`, with the self-reference pointing to the review Worker. This mode serves the collection archive, lookbook, and journal with sales closed and Instagram as the contact link.
+
 ## Prepare Cloudflare staging
 
 1. Provision a Tentoes-owned PostgreSQL database and apply the SQL migrations with `DATABASE_URL` set to the migration connection and `pnpm db:migrate`. Do not run the local rehearsal seed on staging or production.

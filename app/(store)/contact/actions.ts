@@ -3,10 +3,11 @@
 import { randomUUID } from 'node:crypto';
 import { transaction } from '@/lib/db';
 import { limit } from '@/lib/limits';
-import { setting } from '@/lib/runtime';
+import { clientReview, setting } from '@/lib/runtime';
 import { email, InputError, text } from '@/lib/validation';
 
 export async function submitInquiry(_old: { message: string; success: boolean }, form: FormData) {
+  if (clientReview()) return { message: 'Contact Tentoes on Instagram.', success: false };
   try {
     await limit('contact', 8, 10);
     const name = text(form.get('name'), 'Name', 120);

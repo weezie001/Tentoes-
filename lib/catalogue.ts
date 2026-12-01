@@ -1,7 +1,7 @@
 import 'server-only';
 import type { Client } from 'pg';
 import { db, rows } from './db';
-import { localDemo, paymentMode } from './runtime';
+import { clientReview, localDemo, paymentMode } from './runtime';
 import type { DeliveryZone, Product, StoreMode, Variant } from './types';
 
 const publicProducts = 'p.status = \'published\' AND ($1::boolean OR NOT p.demo)';
@@ -20,6 +20,7 @@ export async function storefrontMode(client?: Client, locked = false): Promise<S
 }
 
 export async function catalogue(slug?: string): Promise<Product[]> {
+  if (clientReview()) return [];
   return db(async client => {
     const products = (await client.query<Omit<Product, 'variants'>>(`
       SELECT id, slug, name, description, collection, price_kobo, image_url, image_alt

@@ -4,6 +4,7 @@ node_modules
 .vercel
 .wrangler
 .local
+.DS_Store
 .env*
 !.env.example
 .dev.vars*

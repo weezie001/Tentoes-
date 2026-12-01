@@ -30,7 +30,12 @@ export function localDemo() {
   return !runtime().deployed && setting('TENTOES_LOCAL_DEMO') === '1';
 }
 
+export function clientReview() {
+  return setting('TENTOES_ENV') === 'client-review';
+}
+
 export function paymentMode() {
+  if (clientReview()) return null;
   if (localDemo()) return 'demo';
   const key = setting('PAYSTACK_SECRET_KEY');
   if (setting('TENTOES_ENV') === 'production') return key?.startsWith('sk_live_') ? 'live' : null;
