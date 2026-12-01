@@ -1,8 +1,8 @@
 import { rows } from '@/lib/db';
-import { clientReview } from '@/lib/runtime';
+import { clientReview, hostedRehearsal } from '@/lib/runtime';
 export const dynamic = 'force-dynamic';
 export async function GET() {
-  if (clientReview()) return Response.json({ ready: true, mode: 'client-review' }, { headers: { 'Cache-Control': 'no-store' } });
+  if (clientReview()) return Response.json({ ready: true, mode: 'client-review', checkout: hostedRehearsal() ? 'rehearsal' : 'closed' }, { headers: { 'Cache-Control': 'no-store' } });
   try {
     await rows('SELECT 1 FROM shop_settings WHERE id = 1');
     return Response.json({ ready: true }, { headers: { 'Cache-Control': 'no-store' } });

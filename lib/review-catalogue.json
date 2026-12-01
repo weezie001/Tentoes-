@@ -1,0 +1,114 @@
+{
+  "products": [
+    {
+      "id": "eb429687-683b-4fc5-97ea-32cae1311001",
+      "slug": "dove-graphic-tee",
+      "name": "Dove Graphic Tee",
+      "description": "Washed black with the Project Worldwide dove graphic across the front. A straight, relaxed silhouette.",
+      "collection": "Project Worldwide",
+      "price_kobo": 3000000,
+      "image_url": "/media/reel-piece-6.webp",
+      "image_alt": "Black tee with a white dove and red Ten Toes lettering",
+      "variants": [
+        {
+          "id": "fb429687-683b-4fc5-97ea-32cae1311011",
+          "size": "S",
+          "colour": "Black",
+          "available": 5
+        },
+        {
+          "id": "fb429687-683b-4fc5-97ea-32cae1311012",
+          "size": "M",
+          "colour": "Black",
+          "available": 8
+        },
+        {
+          "id": "fb429687-683b-4fc5-97ea-32cae1311013",
+          "size": "L",
+          "colour": "Black",
+          "available": 4
+        },
+        {
+          "id": "fb429687-683b-4fc5-97ea-32cae1311014",
+          "size": "XL",
+          "colour": "Black",
+          "available": 0
+        }
+      ]
+    },
+    {
+      "id": "eb429687-683b-4fc5-97ea-32cae1311002",
+      "slug": "footprint-graphic-tee",
+      "name": "Footprint Graphic Tee",
+      "description": "The Tentoes footprint graphic on a white short-sleeve tee.",
+      "collection": "Project Worldwide",
+      "price_kobo": 2500000,
+      "image_url": "/media/reel-piece-0.webp",
+      "image_alt": "White tee with the Tentoes footprint graphic",
+      "variants": [
+        {
+          "id": "fb429687-683b-4fc5-97ea-32cae1311021",
+          "size": "S",
+          "colour": "White",
+          "available": 4
+        },
+        {
+          "id": "fb429687-683b-4fc5-97ea-32cae1311022",
+          "size": "M",
+          "colour": "White",
+          "available": 10
+        },
+        {
+          "id": "fb429687-683b-4fc5-97ea-32cae1311023",
+          "size": "L",
+          "colour": "White",
+          "available": 3
+        }
+      ]
+    },
+    {
+      "id": "eb429687-683b-4fc5-97ea-32cae1311003",
+      "slug": "photo-graphic-tee",
+      "name": "Photo Graphic Tee",
+      "description": "An oversized photo print against a black short-sleeve silhouette.",
+      "collection": "Project Worldwide",
+      "price_kobo": 2800000,
+      "image_url": "/media/reel-piece-1.webp",
+      "image_alt": "Black tee showing the Tentoes photo graphic",
+      "variants": [
+        {
+          "id": "fb429687-683b-4fc5-97ea-32cae1311031",
+          "size": "M",
+          "colour": "Black",
+          "available": 6
+        },
+        {
+          "id": "fb429687-683b-4fc5-97ea-32cae1311032",
+          "size": "L",
+          "colour": "Black",
+          "available": 5
+        }
+      ]
+    }
+  ],
+  "deliveryZones": [
+    {
+      "id": "ab429687-683b-4fc5-97ea-32cae1311001",
+      "name": "Lagos Mainland",
+      "fee_kobo": 300000,
+      "estimate": "1–3 business days"
+    },
+    {
+      "id": "ab429687-683b-4fc5-97ea-32cae1311002",
+      "name": "Lagos Island",
+      "fee_kobo": 400000,
+      "estimate": "1–3 business days"
+    },
+    {
+      "id": "ab429687-683b-4fc5-97ea-32cae1311003",
+      "name": "Abuja",
+      "fee_kobo": 550000,
+      "estimate": "3–5 business days"
+    }
+  ]
+}

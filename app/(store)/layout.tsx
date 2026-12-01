@@ -5,7 +5,7 @@ import '@fontsource/space-grotesk/latin-700.css';
 import { BagLink } from '@/components/bag';
 import { TypePreview } from '@/components/type-preview';
 import { instagram, waitlist } from '@/lib/editorial';
-import { localDemo, setting } from '@/lib/runtime';
+import { hostedRehearsal, localDemo, setting } from '@/lib/runtime';
 import './storefront.css';
 
 export const dynamic = 'force-dynamic';
@@ -15,11 +15,16 @@ export function generateMetadata(): Metadata {
 
 export default function StoreLayout({ children }: { children: React.ReactNode }) {
   const demo = localDemo();
+  const rehearsal = hostedRehearsal();
   return <div className="storefront">
     <a className="skip-link" href="#main">Skip to content</a>
     {demo && <div className="rehearsal-banner">
       <span>Local store rehearsal · sample prices and stock · no charges</span>
       <div className="rehearsal-controls"><TypePreview /><Link href="/admin">Staff sign-in</Link></div>
+    </div>}
+    {rehearsal && <div className="rehearsal-banner">
+      <span>Client review · sample prices and stock · no charges</span>
+      <Link href="/shop">Try the store</Link>
     </div>}
     <header className="site-header">
       <Link href="/" className="wordmark" aria-label="Ten Toes Network home">

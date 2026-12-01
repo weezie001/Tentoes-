@@ -1,0 +1,8 @@
+{
+  "name": "10toes-review",
+  "compatibility_date": "2026-11-26",
+  "pages_build_output_dir": "./site",
+  "services": [
+    { "binding": "TENTOES_REVIEW", "service": "tentoes-review" }
+  ]
+}

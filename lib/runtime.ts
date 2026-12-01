@@ -8,6 +8,11 @@ type Bindings = Record<string, unknown> & {
     get(key: string): Promise<ObjectBody | null>;
     put(key: string, data: ArrayBuffer, options: { httpMetadata: { contentType: string } }): Promise<unknown>;
   };
+  REVIEW_ORDERS?: {
+    get(key: string): Promise<{ etag: string; json<T>(): Promise<T> } | null>;
+    put(key: string, value: string, options: { onlyIf: Headers }): Promise<{ etag: string } | null>;
+  };
+  REVIEW_RATE_LIMIT?: { limit(input: { key: string }): Promise<{ success: boolean }> };
   EMAIL?: { send(message: { from: string; to: string; subject: string; text: string; replyTo?: string }): Promise<unknown> };
 };
 
@@ -34,6 +39,10 @@ export function clientReview() {
   return setting('TENTOES_ENV') === 'client-review';
 }
 
+export function hostedRehearsal() {
+  return clientReview() && !!runtime().env.REVIEW_ORDERS && (setting('SESSION_SECRET')?.length ?? 0) >= 32;
+}
+
 export function paymentMode() {
   if (clientReview()) return null;
   if (localDemo()) return 'demo';
@@ -42,10 +51,14 @@ export function paymentMode() {
   return key?.startsWith('sk_test_') ? 'test' : null;
 }
 
-export function origin() {
+export function origin(request?: Request) {
   const value = setting('APP_ORIGIN');
   if (!value) throw new Error('APP_ORIGIN is required');
   const url = new URL(value);
   if (url.origin !== value || (runtime().deployed && url.protocol !== 'https:')) throw new Error('APP_ORIGIN must be an origin without a trailing slash');
+  if (request && clientReview()) {
+    const incoming = new URL(request.url).origin;
+    if (incoming.startsWith('https://') && incoming === setting('REVIEW_ORIGIN')) return incoming;
+  }
   return url.origin;
 }

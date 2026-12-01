@@ -7,6 +7,7 @@ import { bagSnapshot, saveBag, useBag } from './bag';
 type Quote = { lines: QuoteLine[]; subtotal: number; total: number | null; delivery: DeliveryZone | null; canCheckout: boolean };
 type Attempt = { orderId: string; url: string; expires: number };
 const attemptKey = 'tentoes-ongoing-order-v1';
+const reviewDetails = { name: 'Review Buyer', email: 'review@example.com', phone: '08000000000', address: '10 Sample Street', city: 'Lagos' };
 
 function readAttempt(): Attempt | null {
   try {
@@ -79,7 +80,7 @@ export function BagContents() {
   </div>;
 }
 
-export function CheckoutForm({ zones, mode }: { zones: DeliveryZone[]; mode: StoreMode }) {
+export function CheckoutForm({ zones, mode, sampleDetails = false }: { zones: DeliveryZone[]; mode: StoreMode; sampleDetails?: boolean }) {
   const items = useBag();
   const [zoneId, setZone] = useState('');
   const [pending, setPending] = useState<Attempt | null>(null);
@@ -88,6 +89,7 @@ export function CheckoutForm({ zones, mode }: { zones: DeliveryZone[]; mode: Sto
   const checkoutId = useRef<{ id: string; fingerprint: string } | null>(null);
   const data = useQuote(JSON.stringify(items), zoneId);
   const { quote } = data;
+  const details = sampleDetails ? reviewDetails : undefined;
   useEffect(() => { setPending(readAttempt()); }, []);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -118,21 +120,22 @@ export function CheckoutForm({ zones, mode }: { zones: DeliveryZone[]; mode: Sto
     <form className="form-sheet" id="checkout-form" onSubmit={submit}>
       {pending && <section className="notice"><p>Your last checkout may still be open.</p><div className="button-row"><a className="button dark small" href={pending.url}>Resume payment</a><button type="button" className="text-button" onClick={() => { sessionStorage.removeItem(attemptKey); setPending(null); }}>Dismiss</button></div></section>}
       <h2>Contact and delivery</h2>
-      <label>Full name<input required name="name" autoComplete="name" maxLength={120} /></label>
-      <div className="field-pair"><label>Email<input required name="email" type="email" autoComplete="email" maxLength={200} /></label>
-      <label>Phone<input required name="phone" type="tel" autoComplete="tel" minLength={7} maxLength={25} /></label></div>
+      {sampleDetails && <p className="notice">Use these sample delivery details to try checkout. Select an area to see the delivery fee.</p>}
+      <label>Full name<input required name="name" autoComplete={sampleDetails ? 'off' : 'name'} defaultValue={details?.name} maxLength={120} /></label>
+      <div className="field-pair"><label>Email<input required name="email" type="email" autoComplete={sampleDetails ? 'off' : 'email'} defaultValue={details?.email} maxLength={200} /></label>
+      <label>Phone<input required name="phone" type="tel" autoComplete={sampleDetails ? 'off' : 'tel'} defaultValue={details?.phone} minLength={7} maxLength={25} /></label></div>
       <label>Delivery area<select name="zoneId" value={zoneId} onChange={event => { setZone(event.target.value); setError(''); }} required>
         <option value="">Select an area</option>{zones.map(zone => <option key={zone.id} value={zone.id}>{zone.name}</option>)}
       </select></label>
-      <label>Street address<input name="address" autoComplete="street-address" required maxLength={240} minLength={5} /></label>
-      <label>City or town<input name="city" autoComplete="address-level2" maxLength={100} required /></label>
+      <label>Street address<input name="address" autoComplete={sampleDetails ? 'off' : 'street-address'} defaultValue={details?.address} required maxLength={240} minLength={5} /></label>
+      <label>City or town<input name="city" autoComplete={sampleDetails ? 'off' : 'address-level2'} defaultValue={details?.city} maxLength={100} required /></label>
       {!zones.length && <p className="notice">Delivery is currently unavailable. <Link className="underlined" href="/contact">Contact Tentoes</Link>.</p>}
       {quote?.delivery && <p>Estimated delivery: {quote.delivery.estimate}.</p>}
       {(data.error || error || quote?.lines.some(line => line.problem)) && <div className="notice" role="alert">{error || data.error || 'An item is no longer available in that quantity.'} <Link href="/bag" className="underlined">Review bag</Link></div>}
       <button className="button red block" disabled={!quote?.canCheckout || !quote.total || busy || !!pending}>
         {busy ? 'Opening checkout…' : mode === 'rehearsal' ? 'Continue to test payment' : 'Continue to Paystack'}
       </button>
-      <p className="fine-print">By continuing, you share your details so Tentoes can fulfil the order. <Link className="underlined" href="/privacy">Privacy</Link></p>
+      <p className="fine-print">{sampleDetails ? 'The test order saves your sample items and total. The contact and address fields are discarded.' : 'By continuing, you share your details so Tentoes can fulfil the order.'} <Link className="underlined" href="/privacy">Privacy</Link></p>
     </form>
     <aside className="order-summary"><h2>Order summary</h2>
       {quote ? <>

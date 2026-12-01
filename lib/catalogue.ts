@@ -1,7 +1,8 @@
 import 'server-only';
 import type { Client } from 'pg';
 import { db, rows } from './db';
-import { clientReview, localDemo, paymentMode } from './runtime';
+import { clientReview, hostedRehearsal, localDemo, paymentMode } from './runtime';
+import reviewCatalogue from './review-catalogue.json';
 import type { DeliveryZone, Product, StoreMode, Variant } from './types';
 
 const publicProducts = 'p.status = \'published\' AND ($1::boolean OR NOT p.demo)';
@@ -11,6 +12,7 @@ const available = `GREATEST(0, v.stock - COALESCE((
 ), 0))::integer`;
 
 export async function storefrontMode(client?: Client, locked = false): Promise<StoreMode> {
+  if (hostedRehearsal()) return 'rehearsal';
   const mode = paymentMode();
   if (!mode) return 'preview';
   const query = 'SELECT sales_open FROM shop_settings WHERE id = 1' + (locked ? ' FOR SHARE' : '');
@@ -20,7 +22,7 @@ export async function storefrontMode(client?: Client, locked = false): Promise<S
 }
 
 export async function catalogue(slug?: string): Promise<Product[]> {
-  if (clientReview()) return [];
+  if (clientReview()) return hostedRehearsal() ? reviewCatalogue.products.filter(product => !slug || product.slug === slug) : [];
   return db(async client => {
     const products = (await client.query<Omit<Product, 'variants'>>(`
       SELECT id, slug, name, description, collection, price_kobo, image_url, image_alt
@@ -35,6 +37,7 @@ export async function catalogue(slug?: string): Promise<Product[]> {
   });
 }
 
-export function deliveryZones() {
+export async function deliveryZones(): Promise<DeliveryZone[]> {
+  if (clientReview()) return hostedRehearsal() ? reviewCatalogue.deliveryZones : [];
   return rows<DeliveryZone>('SELECT id, name, fee_kobo, estimate FROM delivery_zones WHERE active ORDER BY name');
 }

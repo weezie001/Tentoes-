@@ -4,7 +4,9 @@ import type { Client } from 'pg';
 import { storefrontMode } from './catalogue';
 import { db, rows, transaction } from './db';
 import { initializePayment, verifyPayment, type Payment } from './paystack';
-import { localDemo, origin, paymentMode, setting } from './runtime';
+import { quoteLine, quoteTotals, type QuoteStock } from './quotes';
+import { openReviewOrder, reviewQuote, reviewReceipt } from './review-orders';
+import { clientReview, hostedRehearsal, localDemo, origin, paymentMode, setting } from './runtime';
 import type { CartEntry, DeliveryZone, QuoteLine } from './types';
 import { email, entries, InputError, text, uuid } from './validation';
 
@@ -33,8 +35,8 @@ export type Order = {
   created_at: Date;
 };
 export type OrderLine = { variant_id: string; name: string; size: string; colour: string; quantity: number; price_kobo: number };
-type CartRow = Omit<QuoteLine, 'variantId' | 'quantity'> & { id: string };
-type Checkout = { id: string; items: CartEntry[]; zoneId: string; name: string; email: string; phone: string; address: string; city: string; total: number };
+type CartRow = QuoteStock & { id: string };
+export type Checkout = { id: string; items: CartEntry[]; zoneId: string; name: string; email: string; phone: string; address: string; city: string; total: number };
 
 export function checkoutInput(raw: Record<string, unknown>): Checkout {
   const phone = text(raw?.phone, 'Phone', 25, 7);
@@ -78,11 +80,7 @@ async function quoteLines(client: Client, items: CartEntry[], locked = false): P
       ), 0))::integer AS available
     FROM variants v JOIN products p ON p.id = v.product_id
     WHERE v.id = ANY($1::uuid[]) AND v.active AND p.status = 'published' AND ($2::boolean OR NOT p.demo)`, [ids, localDemo()]);
-  return items.map(item => {
-    const row = variants.find(variant => variant.id === item.variantId);
-    if (!row) return { ...item, name: 'Unavailable item', slug: '', size: '', colour: '', image: '', price: 0, available: 0, problem: 'This item is no longer in the collection.' };
-    return { ...item, ...row, problem: row.available < item.quantity ? row.available ? 'Only ' + row.available + ' available.' : 'This option is sold out.' : undefined };
-  });
+  return items.map(item => quoteLine(item, variants.find(variant => variant.id === item.variantId)));
 }
 
 async function zone(client: Client, id: string | null, locked = false) {
@@ -93,17 +91,26 @@ async function zone(client: Client, id: string | null, locked = false) {
 }
 
 export async function quote(items: CartEntry[], zoneId: string | null) {
+  if (clientReview()) {
+    if (!hostedRehearsal()) throw new InputError('Sales open soon.', 409);
+    return reviewQuote(items, zoneId);
+  }
   return db(async client => {
     const lines = await quoteLines(client, items);
     const delivery = await zone(client, zoneId);
-    const subtotal = lines.reduce((total, line) => total + line.price * line.quantity, 0);
     const mode = await storefrontMode(client);
-    return { lines, subtotal, delivery, total: delivery ? subtotal + delivery.fee_kobo : null, canCheckout: mode !== 'preview' && lines.length > 0 && !lines.some(line => line.problem) };
+    return quoteTotals(lines, delivery, mode !== 'preview');
   });
 }
 
 export async function checkout(input: Checkout) {
   const { id } = input;
+  if (clientReview()) {
+    if (!hostedRehearsal()) throw new InputError('Sales open soon.', 409);
+    const token = orderToken(id);
+    const status = await openReviewOrder(input);
+    return { orderId: id, url: status === 'paid' ? orderLink(id) : '/checkout/rehearsal/' + id + '?t=' + token };
+  }
   const requestHash = createHash('sha256').update(JSON.stringify(input)).digest('hex');
   const mode = paymentMode();
   if (!mode) throw new InputError('The store is currently in collection-preview mode.', 409);
@@ -163,6 +170,11 @@ export async function getOrder(id: string) {
     const items = (await client.query<OrderLine>('SELECT variant_id, name, size, colour, quantity, price_kobo FROM order_items WHERE order_id = $1 ORDER BY name, size', [id])).rows;
     return { order, items };
   });
+}
+
+export async function getCustomerOrder(id: string) {
+  if (clientReview()) return hostedRehearsal() ? reviewReceipt(id) : null;
+  return getOrder(id);
 }
 
 export async function settle(id: string, payment: Payment) {

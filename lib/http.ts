@@ -1,11 +1,14 @@
-import { origin } from './runtime';
+import { clientReview, origin } from './runtime';
 import { InputError } from './validation';
 
 export function sameOrigin(request: Request) {
   const source = request.headers.get('origin');
   // A no-referrer policy can serialize Origin as null for native form submissions.
   const sameSiteForm = source === 'null' && request.headers.get('sec-fetch-site') === 'same-origin';
-  if (source !== origin() && !sameSiteForm) throw new InputError('This request must come from the store.', 403);
+  const expected = origin(request);
+  if ((clientReview() && new URL(request.url).origin !== expected) || (source !== expected && !sameSiteForm)) {
+    throw new InputError('This request must come from the store.', 403);
+  }
 }
 
 export function apiError(error: unknown) {

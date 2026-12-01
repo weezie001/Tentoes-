@@ -29,7 +29,11 @@ pnpm review
 
 ## Publish a client review
 
-Use a separate Cloudflare Worker with `TENTOES_ENV=client-review`, `workers_dev` enabled, and `APP_ORIGIN` set to its exact HTTPS origin. Use the Worker, assets, and self-reference settings in `wrangler.example.jsonc`, with the self-reference pointing to the review Worker. This mode serves the collection archive, lookbook, and journal with sales closed and Instagram as the contact link.
+Use a separate Cloudflare Worker with `TENTOES_ENV=client-review`, `workers_dev` enabled, and `APP_ORIGIN` set to its exact HTTPS origin. Point `WORKER_SELF_REFERENCE` to the review Worker. Bind a private, dedicated R2 bucket as `REVIEW_ORDERS` and configure a unique `SESSION_SECRET` of at least 32 characters. Use a `REVIEW_RATE_LIMIT` binding with 35 requests per minute and a bucket lifecycle rule to expire the `orders/` prefix after seven days.
+
+The client review uses the same sample catalogue as the local rehearsal. Reviewers can pick a size, add it to the bag, check delivery fees, and simulate a successful or failed payment. The receipt stores the sample items and totals. Form contact details are discarded. The archive, lookbook, and journal are available if review checkout is closed.
+
+The temporary branded review address uses the Pages gateway in `cloudflare/review-address/`. Deploy it in the same Cloudflare account as `tentoes-review`, and set `REVIEW_ORIGIN` on the review Worker to the exact HTTPS Pages address so checkout and receipts stay on that address.
 
 ## Prepare Cloudflare staging
 

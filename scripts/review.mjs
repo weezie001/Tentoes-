@@ -14,7 +14,26 @@ for (const file of (await readdir(originalSchema)).filter(name => name.endsWith(
   await db.exec(await readFile(new URL(file, originalSchema), 'utf8'));
 }
 const [{ count }] = (await db.query('SELECT COUNT(*)::integer AS count FROM products')).rows;
-if (!count) await db.exec(await readFile(new URL('./seed-review.sql', import.meta.url), 'utf8'));
+if (!count) {
+  const { products, deliveryZones } = JSON.parse(await readFile(new URL('../lib/review-catalogue.json', import.meta.url), 'utf8'));
+  await db.transaction(async tx => {
+    for (const product of products) {
+      await tx.query(`
+        INSERT INTO products(id, slug, name, description, collection, price_kobo, image_url, image_alt, status, demo)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'published',true)`,
+      [product.id, product.slug, product.name, product.description, product.collection, product.price_kobo, product.image_url, product.image_alt]);
+      for (const variant of product.variants) {
+        await tx.query('INSERT INTO variants(id,product_id,size,colour,stock) VALUES ($1,$2,$3,$4,$5)',
+          [variant.id, product.id, variant.size, variant.colour, variant.available]);
+      }
+    }
+    for (const area of deliveryZones) {
+      await tx.query('INSERT INTO delivery_zones(id,name,fee_kobo,estimate) VALUES ($1,$2,$3,$4)',
+        [area.id, area.name, area.fee_kobo, area.estimate]);
+    }
+    await tx.query('UPDATE shop_settings SET sales_open = true WHERE id = 1');
+  });
+}
 
 const server = new PGLiteSocketServer({ db, host: '127.0.0.1', port: dbPort, maxConnections: 32 });
 await server.start();
