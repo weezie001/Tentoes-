@@ -9,11 +9,22 @@ import { archive } from '@/lib/editorial';
 import { sendOutbox } from '@/lib/email';
 import { storePhoto } from '@/lib/media';
 import { type Order, reconcile } from '@/lib/orders';
-import { localDemo, origin, paymentMode } from '@/lib/runtime';
+import { fulfillReviewOrder } from '@/lib/review-orders';
+import { editReviewStore, type ReviewProduct } from '@/lib/review-store';
+import { clientReview, localDemo, origin, paymentMode } from '@/lib/runtime';
+import { fulfillmentSteps } from '@/lib/types';
 import { InputError, integer, text, uuid } from '@/lib/validation';
 
 function toggle(form: FormData, key: string) {
   return form.get(key) === 'on';
+}
+
+async function productImage(form: FormData, current?: string) {
+  const photo = form.get('photo');
+  const choice = archive.find(view => view.image === form.get('archive'));
+  const image = photo instanceof File && photo.size > 0 ? await storePhoto(photo) : choice?.image ?? current;
+  if (!image) throw new InputError('Add a product photo or select a campaign image.');
+  return image;
 }
 
 async function record(path: string, action: () => Promise<void>) {
@@ -46,14 +57,26 @@ export async function saveProduct(form: FormData) {
     const price = integer(form.get('price'), 'Price in naira', 1, 1000000) * 100;
     const alt = text(form.get('alt'), 'Image description', 180);
     const status = toggle(form, 'published') ? 'published' : 'draft';
+    if (clientReview()) {
+      await editReviewStore(async store => {
+        const index = store.products.findIndex(product => product.id === id);
+        const existing = store.products[index];
+        if (rawId && !existing) throw new InputError('Product not found.');
+        if (store.products.some(product => product.slug === slug && product.id !== id)) throw new InputError('This slug is already used.');
+        const product: ReviewProduct = {
+          id, slug, name, description, collection, status, price_kobo: price, image_alt: alt,
+          image_url: await productImage(form, existing?.image_url), variants: existing?.variants ?? []
+        };
+        if (existing) store.products[index] = product;
+        else store.products.push(product);
+      });
+      return;
+    }
     const existing = rawId ? (await rows<{image_url: string}>('SELECT image_url FROM products WHERE id = $1', [id]))[0] : undefined;
     if (rawId && !existing) throw new InputError('Product not found.');
     const claimed = (await rows<{id: string}>('SELECT id FROM products WHERE slug = $1 AND id <> $2', [slug, id]))[0];
     if (claimed) throw new InputError('This slug is already used.');
-    const photo = form.get('photo');
-    const choice = archive.find(view => view.image === form.get('archive'));
-    const image = photo instanceof File && photo.size > 0 ? await storePhoto(photo) : choice?.image ?? existing?.image_url;
-    if (!image) throw new InputError('Add a product photo or select a campaign image.');
+    const image = await productImage(form, existing?.image_url);
     await rows(`INSERT INTO products(id, slug, name, description, collection, price_kobo, image_url, image_alt, status)
       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(id) DO UPDATE SET
       slug = EXCLUDED.slug, name = EXCLUDED.name, description = EXCLUDED.description, collection = EXCLUDED.collection,
@@ -70,6 +93,22 @@ export async function saveVariant(form: FormData) {
     const colour = text(form.get('colour'), 'Colour', 40);
     const stock = integer(form.get('stock'), 'Stock', 0, 100000);
     const active = toggle(form, 'active');
+    if (clientReview()) {
+      const id = rawId ? uuid(rawId, 'Variant') : randomUUID();
+      await editReviewStore(store => {
+        const item = store.products.find(item => item.id === product);
+        if (!item) throw new InputError('Product not found.');
+        const index = item.variants.findIndex(option => option.id === id);
+        if (rawId && index < 0) throw new InputError('Variant not found.');
+        if (item.variants.some(option => option.id !== id && option.size === size && option.colour.toLowerCase() === colour.toLowerCase())) {
+          throw new InputError('That size and colour already exists.');
+        }
+        const variant = { id, size, colour, available: stock, active };
+        if (index < 0) item.variants.push(variant);
+        else item.variants[index] = variant;
+      });
+      return;
+    }
     await transaction(async client => {
       const duplicate = (await client.query(`
         SELECT id FROM variants WHERE product_id = $1 AND LOWER(size) = LOWER($2) AND LOWER(colour) = LOWER($3)
@@ -99,15 +138,36 @@ export async function saveZone(form: FormData) {
     const name = text(form.get('name'), 'Name', 90);
     const fee = integer(form.get('fee'), 'Fee in naira', 0, 100000) * 100;
     const estimate = text(form.get('estimate'), 'Delivery estimate', 90);
+    const active = toggle(form, 'active');
+    if (clientReview()) {
+      await editReviewStore(store => {
+        if (store.deliveryZones.some(zone => zone.name === name && zone.id !== id)) throw new InputError('This delivery area already exists.');
+        const index = store.deliveryZones.findIndex(zone => zone.id === id);
+        const zone = { id, name, fee_kobo: fee, estimate, active };
+        if (index < 0) store.deliveryZones.push(zone);
+        else store.deliveryZones[index] = zone;
+      });
+      return;
+    }
     await rows(`INSERT INTO delivery_zones(id,name,fee_kobo,estimate,active) VALUES ($1,$2,$3,$4,$5)
       ON CONFLICT(id) DO UPDATE SET name = EXCLUDED.name, fee_kobo = EXCLUDED.fee_kobo,
-      estimate = EXCLUDED.estimate, active = EXCLUDED.active`, [id, name, fee, estimate, toggle(form, 'active')]);
+      estimate = EXCLUDED.estimate, active = EXCLUDED.active`, [id, name, fee, estimate, active]);
   });
 }
 
 export async function saveSales(form: FormData) {
   await record('/admin/settings', async () => {
     const enabled = toggle(form, 'sales');
+    if (clientReview()) {
+      await editReviewStore(store => {
+        const inStock = store.products.some(product => product.status === 'published' && product.variants.some(option => option.active && option.available > 0));
+        if (enabled && (!inStock || !store.deliveryZones.some(zone => zone.active))) {
+          throw new InputError('Publish an in-stock product and activate a delivery area first.');
+        }
+        store.checkoutOpen = enabled;
+      });
+      return;
+    }
     if (enabled) {
       if (!paymentMode()) throw new InputError('Set up the correct Paystack secret key before opening checkout.');
       origin();
@@ -126,8 +186,9 @@ export async function saveFulfillment(form: FormData) {
   await record('/admin/orders/' + id, async () => {
     const status = text(form.get('status'), 'Fulfillment status', 20) as Order['fulfillment_status'];
     const tracking = text(form.get('tracking'), 'Tracking', 200, 0);
-    const steps = ['unfulfilled','processing','dispatched','delivered'];
+    const steps = fulfillmentSteps;
     if (!steps.includes(status)) throw new InputError('Fulfillment status is invalid.');
+    if (clientReview()) return fulfillReviewOrder(id, status, tracking || null);
     await transaction(async client => {
       const [order] = (await client.query<Order>('SELECT * FROM orders WHERE id = $1 FOR UPDATE', [id])).rows;
       if (!order || order.payment_status !== 'paid') throw new InputError('Only verified paid orders can be fulfilled.');
@@ -141,6 +202,7 @@ export async function saveFulfillment(form: FormData) {
 export async function checkPayment(form: FormData) {
   const id = uuid(form.get('id'), 'Order');
   await record('/admin/orders/' + id, async () => {
+    if (clientReview()) throw new InputError('This is a test order.');
     const [order] = await rows<Order>('SELECT * FROM orders WHERE id = $1', [id]);
     if (!order || order.payment_mode === 'demo') throw new InputError('This order is not a Paystack payment.');
     await reconcile(order.reference, id);
@@ -150,6 +212,7 @@ export async function checkPayment(form: FormData) {
 export async function retryReceipt(form: FormData) {
   const id = uuid(form.get('id'), 'Order');
   await record('/admin/orders/' + id, async () => {
+    if (clientReview()) throw new InputError('Test orders do not send email.');
     await rows(`UPDATE email_outbox SET available_at = now(), attempts = 0 WHERE source_id = $1 AND sent_at IS NULL
       AND (attempts >= 8 OR available_at <= now())`, [id]);
     await sendOutbox(id);
@@ -158,6 +221,7 @@ export async function retryReceipt(form: FormData) {
 
 export async function resolveMessage(form: FormData) {
   await record('/admin/inquiries', async () => {
+    if (clientReview()) throw new InputError('The client review uses Instagram for inquiries.');
     await rows('UPDATE inquiries SET handled = $2 WHERE id = $1', [uuid(form.get('id'), 'Message'), form.get('handled') === 'true']);
   });
 }

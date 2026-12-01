@@ -29,11 +29,13 @@ pnpm review
 
 ## Publish a client review
 
-Use a separate Cloudflare Worker with `TENTOES_ENV=client-review`, `workers_dev` enabled, and `APP_ORIGIN` set to its exact HTTPS origin. Point `WORKER_SELF_REFERENCE` to the review Worker. Bind a private, dedicated R2 bucket as `REVIEW_ORDERS` and configure a unique `SESSION_SECRET` of at least 32 characters. Use a `REVIEW_RATE_LIMIT` binding with 35 requests per minute and a bucket lifecycle rule to expire the `orders/` prefix after seven days.
+Use a separate Cloudflare Worker with `TENTOES_ENV=client-review`, `workers_dev` and `preview_urls` set to `false`, and `APP_ORIGIN` set to the exact HTTPS Pages address. Point `WORKER_SELF_REFERENCE` to the review Worker. Bind a private, dedicated R2 bucket as `REVIEW_ORDERS` and configure a unique `SESSION_SECRET` of at least 32 characters. Use a `REVIEW_RATE_LIMIT` binding with 35 requests per minute and a bucket lifecycle rule to expire the `orders/` prefix after seven days.
 
 The client review uses the same sample catalogue as the local rehearsal. Reviewers can pick a size, add it to the bag, check delivery fees, and simulate a successful or failed payment. The receipt stores the sample items and totals. Form contact details are discarded. The archive, lookbook, and journal are available if review checkout is closed.
 
-The temporary branded review address uses the Pages gateway in `cloudflare/review-address/`. Deploy it in the same Cloudflare account as `tentoes-review`, and set `REVIEW_ORIGIN` on the review Worker to the exact HTTPS Pages address so checkout and receipts stay on that address.
+Deploy the Pages gateway in `cloudflare/review-address/` in the same account as `tentoes-review`. The Pages service binding connects to the Worker with its public URLs disabled.
+
+Enable `/admin/login` by configuring a `REVIEW_LOGIN_RATE_LIMIT` binding with 8 requests per minute and setting `REVIEW_ADMIN_PASSWORD_HASH` as a Worker secret. Generate the review password from 24 random bytes encoded as base64url and set the secret to its SHA-256 hex digest. Share the password privately with staff who need review access. The dashboard edits the sample catalogue and delivery settings, opens or closes test checkout, and lists recent test orders for fulfilment. Bind the review bucket as `PRODUCT_MEDIA` to enable sample product photo uploads.
 
 ## Prepare Cloudflare staging
 

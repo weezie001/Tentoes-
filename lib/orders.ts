@@ -5,7 +5,7 @@ import { storefrontMode } from './catalogue';
 import { db, rows, transaction } from './db';
 import { initializePayment, verifyPayment, type Payment } from './paystack';
 import { quoteLine, quoteTotals, type QuoteStock } from './quotes';
-import { openReviewOrder, reviewQuote, reviewReceipt } from './review-orders';
+import { openReviewOrder, reviewOrder, reviewQuote } from './review-orders';
 import { clientReview, hostedRehearsal, localDemo, origin, paymentMode, setting } from './runtime';
 import type { CartEntry, DeliveryZone, QuoteLine } from './types';
 import { email, entries, InputError, text, uuid } from './validation';
@@ -173,7 +173,7 @@ export async function getOrder(id: string) {
 }
 
 export async function getCustomerOrder(id: string) {
-  if (clientReview()) return hostedRehearsal() ? reviewReceipt(id) : null;
+  if (clientReview()) return hostedRehearsal() ? reviewOrder(id) : null;
   return getOrder(id);
 }
 

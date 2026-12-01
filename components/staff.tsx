@@ -17,7 +17,7 @@ export function dateTime(date: Date) {
 }
 
 const labels: Record<string, string> = {
-  preview: 'Collection preview', rehearsal: 'Local rehearsal', demo: 'Rehearsal', test: 'Paystack test', live: 'Live',
+  preview: 'Collection preview', rehearsal: 'Test checkout open', demo: 'Rehearsal', test: 'Paystack test', live: 'Live',
   paid: 'Paid', pending: 'Pending', failed: 'Failed', review: 'Review required',
   unfulfilled: 'Awaiting fulfilment', processing: 'Processing', dispatched: 'Dispatched', delivered: 'Delivered',
   published: 'Published', draft: 'Draft'

@@ -1,10 +1,13 @@
 import { requireStaff } from '@/lib/auth';
+import { notFound } from 'next/navigation';
 import { dateTime, Result, StaffHeading } from '@/components/staff';
 import { rows } from '@/lib/db';
+import { clientReview } from '@/lib/runtime';
 import { resolveMessage } from '../actions';
 
 export default async function StaffInquiries({ searchParams }: { searchParams: Promise<{result?: string}> }) {
   await requireStaff();
+  if (clientReview()) notFound();
   const list = await rows<{id: string; name: string; email: string; topic: string; message: string; handled: boolean; created_at: Date}>('SELECT * FROM inquiries ORDER BY handled, created_at DESC LIMIT 100');
   return <><StaffHeading title="Inquiries" note="Messages sent from the storefront contact form." /><Result value={(await searchParams).result} />
     {!list.length && <p>No inquiries yet.</p>}

@@ -5,7 +5,7 @@ export function sameOrigin(request: Request) {
   const source = request.headers.get('origin');
   // A no-referrer policy can serialize Origin as null for native form submissions.
   const sameSiteForm = source === 'null' && request.headers.get('sec-fetch-site') === 'same-origin';
-  const expected = origin(request);
+  const expected = origin();
   if ((clientReview() && new URL(request.url).origin !== expected) || (source !== expected && !sameSiteForm)) {
     throw new InputError('This request must come from the store.', 403);
   }

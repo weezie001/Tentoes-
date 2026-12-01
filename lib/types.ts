@@ -1,4 +1,5 @@
 export type StoreMode = 'preview' | 'rehearsal' | 'test' | 'live';
+export const fulfillmentSteps = ['unfulfilled', 'processing', 'dispatched', 'delivered'] as const;
 
 export type Variant = {
   id: string;

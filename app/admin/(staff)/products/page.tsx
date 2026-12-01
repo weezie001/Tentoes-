@@ -2,11 +2,15 @@ import { requireStaff } from '@/lib/auth';
 import Link from 'next/link';
 import { ProductForm, Result, StaffHeading, Status } from '@/components/staff';
 import { rows } from '@/lib/db';
+import { reviewStore } from '@/lib/review-store';
+import { clientReview } from '@/lib/runtime';
 import { money } from '@/lib/types';
 
 export default async function StaffProducts({ searchParams }: { searchParams: Promise<{ result?: string }> }) {
   await requireStaff();
-  const list = await rows<{id: string; name: string; collection: string; status: string; stock: number; price_kobo: number; image_url: string}>(`
+  const list = clientReview() ? (await reviewStore()).products.map(product => ({
+    ...product, stock: product.variants.reduce((sum, option) => sum + (option.active ? option.available : 0), 0)
+  })) : await rows<{id: string; name: string; collection: string; status: string; stock: number; price_kobo: number; image_url: string}>(`
     SELECT p.id,p.name,p.collection,p.status,p.price_kobo,p.image_url,
       COALESCE((SELECT SUM(stock) FROM variants WHERE product_id = p.id AND active),0)::integer AS stock
     FROM products p ORDER BY p.updated_at DESC`);

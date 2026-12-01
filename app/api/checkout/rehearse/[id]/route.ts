@@ -27,7 +27,7 @@ export async function POST(request: Request, { params }: { params: Promise<{id: 
         await settle(id, { reference: result.order.reference, amount: result.order.total_kobo, currency: 'NGN', status: outcome, domain: 'demo' });
       }
     }
-    return NextResponse.redirect(new URL(orderLink(id), origin(request)), 303);
+    return NextResponse.redirect(new URL(orderLink(id), origin()), 303);
   } catch (error) {
     return apiError(error);
   }

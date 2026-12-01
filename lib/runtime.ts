@@ -11,8 +11,12 @@ type Bindings = Record<string, unknown> & {
   REVIEW_ORDERS?: {
     get(key: string): Promise<{ etag: string; json<T>(): Promise<T> } | null>;
     put(key: string, value: string, options: { onlyIf: Headers }): Promise<{ etag: string } | null>;
+    list(options: { prefix: string; cursor?: string }): Promise<
+      { objects: { key: string; uploaded: Date }[] } & ({ truncated: false } | { truncated: true; cursor: string })
+    >;
   };
   REVIEW_RATE_LIMIT?: { limit(input: { key: string }): Promise<{ success: boolean }> };
+  REVIEW_LOGIN_RATE_LIMIT?: { limit(input: { key: string }): Promise<{ success: boolean }> };
   EMAIL?: { send(message: { from: string; to: string; subject: string; text: string; replyTo?: string }): Promise<unknown> };
 };
 
@@ -51,14 +55,10 @@ export function paymentMode() {
   return key?.startsWith('sk_test_') ? 'test' : null;
 }
 
-export function origin(request?: Request) {
+export function origin() {
   const value = setting('APP_ORIGIN');
   if (!value) throw new Error('APP_ORIGIN is required');
   const url = new URL(value);
   if (url.origin !== value || (runtime().deployed && url.protocol !== 'https:')) throw new Error('APP_ORIGIN must be an origin without a trailing slash');
-  if (request && clientReview()) {
-    const incoming = new URL(request.url).origin;
-    if (incoming.startsWith('https://') && incoming === setting('REVIEW_ORIGIN')) return incoming;
-  }
   return url.origin;
 }

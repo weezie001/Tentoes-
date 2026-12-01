@@ -2,7 +2,8 @@ import { requireStaff } from '@/lib/auth';
 import { Result, StaffHeading, Status } from '@/components/staff';
 import { storefrontMode } from '@/lib/catalogue';
 import { rows } from '@/lib/db';
-import { paymentMode } from '@/lib/runtime';
+import { reviewStore } from '@/lib/review-store';
+import { clientReview, paymentMode } from '@/lib/runtime';
 import type { DeliveryZone } from '@/lib/types';
 import { saveSales, saveZone } from '../actions';
 
@@ -19,10 +20,13 @@ function ZoneForm({ zone }: { zone?: DeliveryZone & { active: boolean } }) {
 
 export default async function StaffSettings({ searchParams }: { searchParams: Promise<{result?: string}> }) {
   await requireStaff();
-  const [zones, mode] = await Promise.all([rows<DeliveryZone & {active: boolean}>('SELECT * FROM delivery_zones ORDER BY name'), storefrontMode()]);
+  const sample = clientReview() ? await reviewStore() : null;
+  const [zones, mode] = sample ? [sample.deliveryZones, sample.checkoutOpen ? 'rehearsal' : 'preview'] as const
+    : await Promise.all([rows<DeliveryZone & {active: boolean}>('SELECT * FROM delivery_zones ORDER BY name'), storefrontMode()]);
   return <><StaffHeading title="Delivery and sales" /><Result value={(await searchParams).result} />
-    <section className="staff-box"><div className="spread"><h2>Sales mode</h2><Status value={mode} /></div><p>With checkout closed, visitors can browse published pieces and the campaign archive. Open checkout after products, stock, delivery areas and payment are ready.</p>
-      {!paymentMode() && <p className="notice">A Paystack key matching this environment is required to open checkout.</p>}
+    <section className="staff-box"><div className="spread"><h2>{sample ? 'Test checkout' : 'Sales mode'}</h2><Status value={mode} /></div>
+      <p>{sample ? 'Closing checkout lets visitors browse published pieces and pauses new test orders.' : 'With checkout closed, visitors can browse published pieces and the campaign archive. Open checkout after products, stock, delivery areas and payment are ready.'}</p>
+      {!sample && !paymentMode() && <p className="notice">A Paystack key matching this environment is required to open checkout.</p>}
       <form action={saveSales} className="form-sheet staff-form"><label className="checkbox"><input name="sales" type="checkbox" defaultChecked={mode !== 'preview'} /> Open checkout</label><button className="button dark">Save sales mode</button></form>
     </section>
     <section className="staff-box"><h2>Delivery areas</h2>
