@@ -3,8 +3,10 @@ import Link from 'next/link';
 import '@fontsource/instrument-serif/latin-400.css';
 import '@fontsource/space-grotesk/latin-700.css';
 import { BagLink } from '@/components/bag';
+import { CurrencyPicker, StoreCurrency } from '@/components/store-currency';
 import { TypePreview } from '@/components/type-preview';
 import { instagram, waitlist } from '@/lib/editorial';
+import { storefrontCurrency } from '@/lib/exchange-rates';
 import { hostedRehearsal, localDemo, setting } from '@/lib/runtime';
 import './storefront.css';
 
@@ -13,10 +15,11 @@ export function generateMetadata(): Metadata {
   return { robots: setting('TENTOES_ENV') === 'production' ? { index: true, follow: true } : { index: false, follow: false } };
 }
 
-export default function StoreLayout({ children }: { children: React.ReactNode }) {
+export default async function StoreLayout({ children }: { children: React.ReactNode }) {
   const demo = localDemo();
   const rehearsal = hostedRehearsal();
-  return <div className="storefront">
+  const display = await storefrontCurrency();
+  return <StoreCurrency display={display}><div className="storefront">
     <a className="skip-link" href="#main">Skip to content</a>
     {demo && <div className="rehearsal-banner">
       <span>Local store rehearsal · sample prices and stock · no charges</span>
@@ -32,7 +35,7 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
         <span>Ten Toes<span>Network Worldwide</span></span>
       </Link>
       <nav aria-label="Main"><Link href="/shop">Collection</Link><Link href="/journal">Journal</Link><Link href="/about">About</Link></nav>
-      <BagLink />
+      <div className="store-tools"><CurrencyPicker /><BagLink /></div>
     </header>
     <main id="main" tabIndex={-1}>{children}</main>
     <footer className="site-footer">
@@ -45,5 +48,5 @@ export default function StoreLayout({ children }: { children: React.ReactNode })
       <nav aria-label="Follow"><h2>Follow</h2><a href={instagram}>Instagram</a><a href={waitlist}>Drop updates</a></nav>
       <p className="footer-credit">Ten Toes Network Worldwide</p>
     </footer>
-  </div>;
+  </div></StoreCurrency>;
 }

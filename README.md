@@ -2,6 +2,8 @@
 
 A mobile storefront and staff workspace for Ten Toes Network Worldwide. The Project Worldwide rack uses ten garment views cut from the supplied reel. Journal and lookbook imagery comes from the brand’s public campaign posts.
 
+For the current review, production launch checklist, and later phases, see the [project handoff](HANDOFF.md).
+
 ## Project structure
 
 - `app/` contains the storefront, staff dashboard, and API routes.

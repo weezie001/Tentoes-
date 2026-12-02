@@ -1,8 +1,9 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { money, type DeliveryZone, type QuoteLine, type StoreMode } from '@/lib/types';
+import type { DeliveryZone, QuoteLine, StoreMode } from '@/lib/types';
 import { bagSnapshot, saveBag, useBag } from './bag';
+import { DisplayPrice, NairaCharge } from './store-currency';
 
 type Quote = { lines: QuoteLine[]; subtotal: number; total: number | null; delivery: DeliveryZone | null; canCheckout: boolean };
 type Attempt = { orderId: string; url: string; expires: number };
@@ -70,9 +71,9 @@ export function BagContents() {
           <button className="text-button" type="button" onClick={() => change(line.variantId, 0)}>Remove</button>
         </div>
       </div>
-      <strong>{line.price ? money(line.price * line.quantity) : '—'}</strong>
+      <strong>{line.price ? <DisplayPrice kobo={line.price * line.quantity} /> : '—'}</strong>
     </article>)}</div>
-    <aside className="order-summary"><h2>Bag summary</h2><div className="spread"><span>Subtotal</span><strong>{money(quote.subtotal)}</strong></div><p>Delivery is calculated at checkout.</p>
+    <aside className="order-summary"><h2>Bag summary</h2><div className="spread"><span>Subtotal</span><strong><DisplayPrice kobo={quote.subtotal} /></strong></div><p>Delivery is calculated at checkout.</p>
       {storageError && <p className="notice" role="alert">Your browser blocked bag storage.</p>}
       {quote.canCheckout ? <Link className="button red block" href="/checkout">Continue to checkout</Link> : <p className="notice">Checkout is unavailable. Review your items or check when sales open.</p>}
       <Link href="/shop" className="underlined">Continue browsing</Link>
@@ -139,10 +140,11 @@ export function CheckoutForm({ zones, mode, sampleDetails = false }: { zones: De
     </form>
     <aside className="order-summary"><h2>Order summary</h2>
       {quote ? <>
-        {quote.lines.map(line => <div key={line.variantId} className="spread summary-item"><span>{line.quantity} × {line.name}<small>{[line.colour,line.size].filter(Boolean).join(' · ')}</small></span><strong>{money(line.price * line.quantity)}</strong></div>)}
-        <hr /><p className="spread"><span>Subtotal</span><span>{money(quote.subtotal)}</span></p>
-        <p className="spread"><span>Delivery</span><span>{quote.delivery ? money(quote.delivery.fee_kobo) : 'Select a delivery area'}</span></p>
-        <p className="spread total"><strong>Total</strong><strong>{quote.total ? money(quote.total) : '—'}</strong></p>
+        {quote.lines.map(line => <div key={line.variantId} className="spread summary-item"><span>{line.quantity} × {line.name}<small>{[line.colour,line.size].filter(Boolean).join(' · ')}</small></span><strong><DisplayPrice kobo={line.price * line.quantity} /></strong></div>)}
+        <hr /><p className="spread"><span>Subtotal</span><span><DisplayPrice kobo={quote.subtotal} /></span></p>
+        <p className="spread"><span>Delivery</span><span>{quote.delivery ? <DisplayPrice kobo={quote.delivery.fee_kobo} /> : 'Select a delivery area'}</span></p>
+        <p className="spread total"><strong>Total</strong><strong>{quote.total === null ? '—' : <DisplayPrice kobo={quote.total} />}</strong></p>
+        {quote.total !== null && <NairaCharge kobo={quote.total} rehearsal={mode === 'rehearsal'} />}
       </> : <p role="status">{data.error || 'Checking order totals…'}</p>}
     </aside>
   </div>;

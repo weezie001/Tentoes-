@@ -28,6 +28,31 @@ html:has(.storefront) {
 .storefront .wordmark > span { font-family: "Barlow Condensed", "Arial Narrow", sans-serif; }
 .storefront :is(.site-footer nav a, .footer-credit, .hero-bottom, .rack-selection .mini) { color: var(--muted); }
 .storefront .bag-link span { background: #353535; }
+.store-tools { display: flex; align-items: center; gap: .55rem; }
+.currency-picker { position: relative; }
+.currency-picker select {
+  width: 7rem;
+  min-height: 44px;
+  padding: .45rem .5rem;
+  background: #242424;
+  color: var(--paper);
+  border: 0;
+  font: inherit;
+  font-size: .86rem;
+}
+.currency-status {
+  position: absolute;
+  inset: calc(100% + .2rem) 0 auto auto;
+  width: max-content;
+  max-width: 12rem;
+  padding: .4rem .6rem;
+  background: #242424;
+  color: var(--paper);
+  font-size: .76rem;
+}
+@media (max-width: 390px) {
+  .currency-picker select { width: 6rem; }
+}
 
 .storefront .button:is(.light, .dark, .red) { background: var(--paper); color: var(--ink); }
 .storefront .button:is(.light, .dark, .red):not(:disabled):hover { background: #d8d8d8; }

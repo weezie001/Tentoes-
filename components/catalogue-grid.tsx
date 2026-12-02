@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { money, type StoreMode, type Product } from '@/lib/types';
+import type { StoreMode, Product } from '@/lib/types';
+import { DisplayPrice } from './store-currency';
 
 export function CatalogueGrid({ products, mode }: { products: Product[]; mode: StoreMode }) {
   const [colour, setColour] = useState('All');
@@ -15,7 +16,7 @@ export function CatalogueGrid({ products, mode }: { products: Product[]; mode: S
     <div className="catalogue-grid">
       {filtered.map(product => <Link className="product-card" href={'/shop/' + product.slug} key={product.id}>
         <div className="product-art"><img src={product.image_url} alt={product.image_alt} width="550" height="550" loading="lazy" /></div>
-        <div className="product-title"><h2>{product.name}</h2><span>{mode !== 'preview' ? money(product.price_kobo) : 'Preview'}</span></div>
+        <div className="product-title"><h2>{product.name}</h2><span>{mode !== 'preview' ? <DisplayPrice kobo={product.price_kobo} /> : 'Preview'}</span></div>
         <p>{mode !== 'preview' && !product.variants.some(variant => variant.available > 0) ? 'Sold out' : product.collection}</p>
       </Link>)}
     </div>
