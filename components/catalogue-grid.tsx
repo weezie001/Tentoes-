@@ -6,10 +6,18 @@ import type { StoreMode, Product } from '@/lib/types';
 import { DisplayPrice } from './store-currency';
 
 export function CatalogueGrid({ products, mode }: { products: Product[]; mode: StoreMode }) {
+  const [collection, setCollection] = useState('All');
   const [colour, setColour] = useState('All');
+  const collections = ['All', ...Array.from(new Set(products.map(product => product.collection)))];
   const colours = ['All', ...Array.from(new Set(products.flatMap(product => product.variants.map(variant => variant.colour))))];
-  const filtered = products.filter(product => colour === 'All' || product.variants.some(variant => variant.colour === colour));
+  const filtered = products.filter(product =>
+    (collection === 'All' || product.collection === collection) &&
+    (colour === 'All' || product.variants.some(variant => variant.colour === colour))
+  );
   return <>
+    {collections.length > 2 && <div className="filters" aria-label="Filter by category">{collections.map(item =>
+      <button type="button" aria-pressed={item === collection} onClick={() => setCollection(item)} key={item}>{item}</button>
+    )}</div>}
     {colours.length > 2 && <div className="filters" aria-label="Filter by colour">{colours.map(item =>
       <button type="button" aria-pressed={item === colour} onClick={() => setColour(item)} key={item}>{item}</button>
     )}</div>}

@@ -89,6 +89,260 @@
           "available": 5
         }
       ]
+    },
+    {
+      "id": "eb429687-683b-4fc5-97ea-32cae1311010",
+      "slug": "project-worldwide-white-shirt",
+      "name": "Project Worldwide Shirt - White",
+      "description": "A relaxed white Tentoes shirt with the Project Worldwide mark across the back. Preview listing. Price and stock to be confirmed.",
+      "collection": "Shirts & Overshirts",
+      "price_kobo": 4200000,
+      "image_url": "/media/products/project-worldwide-white-shirt.jpeg",
+      "image_alt": "White Project Worldwide Tentoes shirt shown from the back",
+      "variants": [
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311010", "size": "S", "colour": "White", "available": 0 },
+        { "id": "fb429687-683b-4fc5-97ea-32cae1312011", "size": "M", "colour": "White", "available": 0 },
+        { "id": "fb429687-683b-4fc5-97ea-32cae1312012", "size": "L", "colour": "White", "available": 0 },
+        { "id": "fb429687-683b-4fc5-97ea-32cae1312013", "size": "XL", "colour": "White", "available": 0 }
+      ]
+    },
+    {
+      "id": "eb429687-683b-4fc5-97ea-32cae1311014",
+      "slug": "project-worldwide-black-shirt",
+      "name": "Project Worldwide Shirt - Black",
+      "description": "A relaxed black Tentoes shirt with the Project Worldwide identity. Preview listing. Price and stock to be confirmed.",
+      "collection": "Shirts & Overshirts",
+      "price_kobo": 4200000,
+      "image_url": "/media/products/project-worldwide-black-shirt.jpeg",
+      "image_alt": "Black Project Worldwide Tentoes shirt on a model",
+      "variants": [
+        { "id": "fb429687-683b-4fc5-97ea-32cae1312014", "size": "S", "colour": "Black", "available": 0 },
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311015", "size": "M", "colour": "Black", "available": 0 },
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311016", "size": "L", "colour": "Black", "available": 0 },
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311017", "size": "XL", "colour": "Black", "available": 0 }
+      ]
+    },
+    {
+      "id": "eb429687-683b-4fc5-97ea-32cae1311018",
+      "slug": "no-fair-play-tank",
+      "name": "No Fair Play Tank",
+      "description": "A black sleeveless graphic top carrying the No Fair Play message. Preview listing. Price and stock to be confirmed.",
+      "collection": "Graphic Tees & Tanks",
+      "price_kobo": 2200000,
+      "image_url": "/media/products/no-fair-play-tank.jpeg",
+      "image_alt": "Black sleeveless Tentoes No Fair Play graphic tank",
+      "variants": [
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311018", "size": "S", "colour": "Black", "available": 0 },
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311019", "size": "M", "colour": "Black", "available": 0 },
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311020", "size": "L", "colour": "Black", "available": 0 },
+        { "id": "fb429687-683b-4fc5-97ea-32cae1312021", "size": "XL", "colour": "Black", "available": 0 }
+      ]
+    },
+    {
+      "id": "eb429687-683b-4fc5-97ea-32cae1311022",
+      "slug": "tentoes-fuck-tank",
+      "name": "TENTOES FUCK Sleeveless Tank",
+      "description": "A black sleeveless Tentoes graphic tank with a bold front print and No Fair Play back. Preview listing. Price and stock to be confirmed.",
+      "collection": "Graphic Tees & Tanks",
+      "price_kobo": 2200000,
+      "image_url": "/media/products/tentoes-fuck-tank.jpeg",
+      "image_alt": "Black Tentoes FUCK sleeveless tank with a white graphic",
+      "variants": [
+        { "id": "fb429687-683b-4fc5-97ea-32cae1312022", "size": "S", "colour": "Black", "available": 0 },
+        { "id": "fb429687-683b-4fc5-97ea-32cae1312023", "size": "M", "colour": "Black", "available": 0 },
+        { "id": "fb429687-683b-4fc5-97ea-32cae1312024", "size": "L", "colour": "Black", "available": 0 },
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311025", "size": "XL", "colour": "Black", "available": 0 }
+      ]
+    },
+    {
+      "id": "eb429687-683b-4fc5-97ea-32cae1311026",
+      "slug": "meez-fest-graphic-tee",
+      "name": "MEEZ Fest Graphic Tee",
+      "description": "A black graphic tee built around the MEEZ Fest artwork. Preview listing. Price and stock to be confirmed.",
+      "collection": "Graphic Tees & Tanks",
+      "price_kobo": 3000000,
+      "image_url": "/media/products/meez-fest-tee.jpeg",
+      "image_alt": "Black MEEZ Fest Tentoes graphic tee",
+      "variants": [
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311026", "size": "S", "colour": "Black", "available": 0 },
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311027", "size": "M", "colour": "Black", "available": 0 },
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311028", "size": "L", "colour": "Black", "available": 0 },
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311029", "size": "XL", "colour": "Black", "available": 0 }
+      ]
+    },
+    {
+      "id": "eb429687-683b-4fc5-97ea-32cae1311030",
+      "slug": "tentoes-jersey-black",
+      "name": "Tentoes Graphic Jersey",
+      "description": "A black Tentoes jersey with the scorpion crest and footprint identity. Preview listing. Price and stock to be confirmed.",
+      "collection": "Jerseys & Polos",
+      "price_kobo": 4500000,
+      "image_url": "/media/products/tentoes-jersey-black.jpeg",
+      "image_alt": "Black Tentoes graphic jersey with a white collar and crest",
+      "variants": [
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311030", "size": "S", "colour": "Black", "available": 0 },
+        { "id": "fb429687-683b-4fc5-97ea-32cae1312031", "size": "M", "colour": "Black", "available": 0 },
+        { "id": "fb429687-683b-4fc5-97ea-32cae1312032", "size": "L", "colour": "Black", "available": 0 },
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311033", "size": "XL", "colour": "Black", "available": 0 }
+      ]
+    },
+    {
+      "id": "eb429687-683b-4fc5-97ea-32cae1311034",
+      "slug": "tentoes-colourblock-polo",
+      "name": "Tentoes Colourblock Polo",
+      "description": "A navy and green colourblock polo with red detailing and a Tentoes chest mark. Preview listing. Price and stock to be confirmed.",
+      "collection": "Jerseys & Polos",
+      "price_kobo": 3800000,
+      "image_url": "/media/products/tentoes-colourblock-polo.jpeg",
+      "image_alt": "Navy and green Tentoes colourblock polo with red trim",
+      "variants": [
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311034", "size": "S", "colour": "Navy / Green", "available": 0 },
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311035", "size": "M", "colour": "Navy / Green", "available": 0 },
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311036", "size": "L", "colour": "Navy / Green", "available": 0 },
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311037", "size": "XL", "colour": "Navy / Green", "available": 0 }
+      ]
+    },
+    {
+      "id": "eb429687-683b-4fc5-97ea-32cae1311038",
+      "slug": "utility-tracksuit-grey",
+      "name": "Utility Tracksuit - Grey",
+      "description": "A Tentoes zip jacket and matching short set with the scorpion mark. Preview listing. Price and stock to be confirmed.",
+      "collection": "Tracksuits & Sets",
+      "price_kobo": 7000000,
+      "image_url": "/media/products/utility-tracksuit-grey.jpeg",
+      "image_alt": "Grey Tentoes zip jacket and matching shorts set",
+      "variants": [
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311038", "size": "S", "colour": "Grey", "available": 0 },
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311039", "size": "M", "colour": "Grey", "available": 0 },
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311040", "size": "L", "colour": "Grey", "available": 0 },
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311041", "size": "XL", "colour": "Grey", "available": 0 }
+      ]
+    },
+    {
+      "id": "eb429687-683b-4fc5-97ea-32cae1311042",
+      "slug": "utility-tracksuit-olive",
+      "name": "Utility Tracksuit - Olive",
+      "description": "A black and olive Tentoes jacket and trouser set from the Utility line. Preview concept. Price and stock to be confirmed.",
+      "collection": "Tracksuits & Sets",
+      "price_kobo": 7000000,
+      "image_url": "/media/products/utility-tracksuit-olive.jpeg",
+      "image_alt": "Olive and black Tentoes utility jacket and trouser set design",
+      "variants": [
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311042", "size": "S", "colour": "Olive", "available": 0 },
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311043", "size": "M", "colour": "Olive", "available": 0 },
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311044", "size": "L", "colour": "Olive", "available": 0 },
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311045", "size": "XL", "colour": "Olive", "available": 0 }
+      ]
+    },
+    {
+      "id": "eb429687-683b-4fc5-97ea-32cae1311046",
+      "slug": "black-denim-cargo-shorts",
+      "name": "Black Denim Cargo Shorts",
+      "description": "Black denim shorts with Tentoes footprint embroidery and a chain detail. Preview listing. Price and stock to be confirmed.",
+      "collection": "Bottoms",
+      "price_kobo": 3500000,
+      "image_url": "/media/products/black-denim-shorts.jpeg",
+      "image_alt": "Black denim cargo shorts with Tentoes footprint embroidery",
+      "variants": [
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311046", "size": "30", "colour": "Black", "available": 0 },
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311047", "size": "32", "colour": "Black", "available": 0 },
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311048", "size": "34", "colour": "Black", "available": 0 },
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311049", "size": "36", "colour": "Black", "available": 0 }
+      ]
+    },
+    {
+      "id": "eb429687-683b-4fc5-97ea-32cae1311050",
+      "slug": "tentoes-balaclava",
+      "name": "Tentoes Balaclava",
+      "description": "A black Tentoes balaclava with footprint detailing. Preview listing. Price and stock to be confirmed.",
+      "collection": "Headwear",
+      "price_kobo": 1800000,
+      "image_url": "/media/products/tentoes-balaclava.jpeg",
+      "image_alt": "Black Tentoes balaclava with white footprint graphics",
+      "variants": [
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311050", "size": "OS", "colour": "Black", "available": 0 }
+      ]
+    },
+    {
+      "id": "eb429687-683b-4fc5-97ea-32cae1311051",
+      "slug": "tentoes-beanie-red",
+      "name": "Tentoes Scorpion Beanie - Red",
+      "description": "A red Tentoes scorpion graphic beanie. Preview listing. Price and stock to be confirmed.",
+      "collection": "Headwear",
+      "price_kobo": 1500000,
+      "image_url": "/media/products/tentoes-beanie-red.jpeg",
+      "image_alt": "Red Tentoes scorpion graphic beanie",
+      "variants": [
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311051", "size": "OS", "colour": "Red", "available": 0 }
+      ]
+    },
+    {
+      "id": "eb429687-683b-4fc5-97ea-32cae1311052",
+      "slug": "tentoes-beanie-green",
+      "name": "Tentoes Scorpion Beanie - Green",
+      "description": "A green Tentoes scorpion graphic beanie. Preview listing. Price and stock to be confirmed.",
+      "collection": "Headwear",
+      "price_kobo": 1500000,
+      "image_url": "/media/products/tentoes-beanie-green.jpeg",
+      "image_alt": "Green Tentoes scorpion graphic beanie",
+      "variants": [
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311052", "size": "OS", "colour": "Green", "available": 0 }
+      ]
+    },
+    {
+      "id": "eb429687-683b-4fc5-97ea-32cae1311053",
+      "slug": "tentoes-beanie-purple",
+      "name": "Tentoes Scorpion Beanie - Purple",
+      "description": "A purple Tentoes scorpion graphic beanie. Preview listing. Price and stock to be confirmed.",
+      "collection": "Headwear",
+      "price_kobo": 1500000,
+      "image_url": "/media/products/tentoes-beanie-purple.jpeg",
+      "image_alt": "Purple Tentoes scorpion graphic beanie",
+      "variants": [
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311053", "size": "OS", "colour": "Purple", "available": 0 }
+      ]
+    },
+    {
+      "id": "eb429687-683b-4fc5-97ea-32cae1311054",
+      "slug": "tentoes-beanie-black",
+      "name": "Tentoes Scorpion Beanie - Black",
+      "description": "A black Tentoes scorpion graphic beanie. Preview listing. Price and stock to be confirmed.",
+      "collection": "Headwear",
+      "price_kobo": 1500000,
+      "image_url": "/media/products/tentoes-beanie-black.jpeg",
+      "image_alt": "Black Tentoes scorpion graphic beanie",
+      "variants": [
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311054", "size": "OS", "colour": "Black", "available": 0 }
+      ]
+    },
+    {
+      "id": "eb429687-683b-4fc5-97ea-32cae1311055",
+      "slug": "tentoes-utility-jacket",
+      "name": "Tentoes Utility Jacket",
+      "description": "A black utility jacket with Tentoes branding and multiple storage pockets. Preview listing. Price and stock to be confirmed.",
+      "collection": "Outerwear",
+      "price_kobo": 6500000,
+      "image_url": "/media/products/tentoes-utility-jacket.jpeg",
+      "image_alt": "Black Tentoes utility jacket worn by two models",
+      "variants": [
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311055", "size": "S", "colour": "Black", "available": 0 },
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311056", "size": "M", "colour": "Black", "available": 0 },
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311057", "size": "L", "colour": "Black", "available": 0 },
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311058", "size": "XL", "colour": "Black", "available": 0 }
+      ]
+    },
+    {
+      "id": "eb429687-683b-4fc5-97ea-32cae1311059",
+      "slug": "tentoes-bag-collection",
+      "name": "Tentoes Carry Collection",
+      "description": "A preview of the Tentoes carry line, including backpacks, totes, duffels, and pouches. Individual prices and stock to be confirmed.",
+      "collection": "Bags & Accessories",
+      "price_kobo": 3500000,
+      "image_url": "/media/products/tentoes-bag-collection.jpeg",
+      "image_alt": "Tentoes bags and pouches arranged in a lifestyle scene",
+      "variants": [
+        { "id": "fb429687-683b-4fc5-97ea-32cae1311059", "size": "OS", "colour": "Mixed", "available": 0 }
+      ]
     }
   ],
   "deliveryZones": [
