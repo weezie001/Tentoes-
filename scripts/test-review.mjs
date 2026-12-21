@@ -43,7 +43,7 @@ const home = await (await get('/')).text();
 assert.match(home, /Local store rehearsal/);
 assert.match(home, /Project Worldwide/);
 assert.equal((await (await get('/api/health')).json()).ready, true);
-for (const path of ['/shop','/shop/dove-graphic-tee','/journal','/journal/the-red-line','/about','/contact','/privacy','/shipping','/bag','/checkout','/admin/login']) {
+for (const path of ['/shop','/shop/dove-graphic-tee','/try-on','/journal','/journal/the-red-line','/about','/contact','/privacy','/shipping','/bag','/checkout','/admin/login']) {
   await get(path);
 }
 await get('/admin', 307);

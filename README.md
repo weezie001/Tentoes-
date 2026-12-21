@@ -1,6 +1,6 @@
 # Tentoes Phase 1
 
-A mobile storefront and staff workspace for Ten Toes Network Worldwide. The Project Worldwide rack uses ten garment views cut from the supplied reel. Journal and lookbook imagery comes from the brand’s public campaign posts.
+A mobile storefront and staff workspace for Ten Toes Network Worldwide. The Project Worldwide rack uses ten garment views cut from the supplied reel. Journal and lookbook imagery comes from the brand’s public campaign posts. The starter AI Try-On lets a shopper preview a garment on a private, in-browser photo.
 
 For the current review, production launch checklist, and later phases, see the [project handoff](HANDOFF.md).
 
@@ -22,11 +22,13 @@ pnpm review
 ```
 
 - Storefront: http://127.0.0.1:3090
+- Try-On Studio: http://127.0.0.1:3090/try-on
 - Staff dashboard: http://127.0.0.1:3090/admin
 - The rehearsal password is shown on the local sign-in page. This local-only server binds to loopback.
 - Select a size, add the item to your bag, enter dummy delivery details and choose an area. At the payment screen, select a simulated outcome. A successful order appears in the staff dashboard and can move through fulfilment. No external provider receives the rehearsal data.
 - Use **Delivery and sales** to close checkout and review the pre-sale storefront. Open it again to rehearse another order.
 - The local PostgreSQL data persists in `.local/review`. Sample product prices, sizes, stock and delivery fees belong to the rehearsal database. Use `TENTOES_REVIEW_DATA` to point a rehearsal at a separate local database.
+- Try-On Studio is a starter, private browser preview: a shopper selects a Tentoes piece and the transparent garment still is fitted over their local photo. Photos are not uploaded or stored. The production image-model provider can be connected after the fitting interaction and garment cutouts are approved.
 - With the local server active, `pnpm test:review` exercises the store API and order flow using disposable synthetic orders. `pnpm build` verifies the production Next.js build. Use `pnpm review --production` to review that build.
 
 ## Publish a client review
@@ -54,4 +56,4 @@ Enable `/admin/login` by configuring a `REVIEW_LOGIN_RATE_LIMIT` binding with 8 
 - [ ] Open with checkout closed. Review the public preview on a phone and desktop. Open sales in staff settings when authorised.
 - [ ] Run the agreed payment verification and fulfilment checks and hand over the staff access.
 
-Public sources used in the journal are linked beneath the photos. The reel appears as archive views because its flat garment shots do not establish distinct inventory or current availability. The rack uses an animated CSS turn. AI Try-On is outside the current Phase 1 scope.
+Public sources used in the journal are linked beneath the photos. The reel appears as archive views because its flat garment shots do not establish distinct inventory or current availability. The rack uses an animated CSS turn. AI Try-On is delivered as a starter in-browser fitting preview; a hosted generative model remains a separately configured production upgrade.

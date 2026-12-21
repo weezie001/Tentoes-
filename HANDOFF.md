@@ -8,6 +8,7 @@
 | --- | --- |
 | [Client review](https://10toes-review.pages.dev/) | The public link to send to the client. |
 | [Collection](https://10toes-review.pages.dev/shop) | Start here for the shopping demo and display-currency selector. |
+| [AI Try-On](https://10toes-review.pages.dev/try-on) | Upload a photo locally, preview a piece, save a look, and share the try-on link. |
 | [Staff sign-in](https://10toes-review.pages.dev/admin/login) | Private access to the hosted review admin. Get the temporary password from Weezie separately. |
 | [GitHub repository](https://github.com/weezie001/Tentoes-) | Source of the application. The default branch is `main`. |
 
@@ -19,7 +20,7 @@ The same Next.js, React, and TypeScript app serves the store and staff workspace
 
 Tentoes is building a fashion-led creative network. The store and campaigns introduce the brand. Later releases give creatives a way to show work, find each other, publish content, and attend Tentoes events. The brand language is “Wear Confidence. Build Community. Create Without Limits.”
 
-The original `Tentoes map.pdf` describes the long-term vision. The later two-page phased proposal at `output/pdf/Tentoes-1800000-Phased-Proposal.pdf` defines the smaller release sequence. The map places AI Try-On in Phase 1. The later proposal lists it as a separately quoted upgrade. Motion in the rack and hero is part of the visual experience. Virtual try-on requires its own build and approval.
+The original `Tentoes map.pdf` describes the long-term vision. The later two-page phased proposal at `output/pdf/Tentoes-1800000-Phased-Proposal.pdf` defines the smaller release sequence. The map places AI Try-On in Phase 1. The starter Try-On Studio is now included as a private, in-browser garment preview; the hosted generative model and production fitting provider remain a separately configured upgrade. Motion in the rack and hero is part of the visual experience.
 
 | Phase | Scope in the phased proposal | Status |
 | --- | --- | --- |
@@ -33,10 +34,11 @@ The wider brief also covers Confidence Stories, the Collaboration Hub, Dream Boa
 ## How to show the current build
 
 1. Open the home page. Scroll through the logo reveal to the rack. Hover, focus, or tap a garment to turn it forward, then select **View garment**. These are campaign views. Use **Collection** for shopping.
-2. Open a sample product in the collection, select an available size, add it to the bag, and continue to checkout. The seeded catalogue has three graphic tees. Staff can change review stock, names, and prices.
-3. Choose a delivery area. The seeded areas are Lagos Mainland, Lagos Island, and Abuja. The review autofills sample contact details. Select **Continue to test payment** and try a successful or failed result.
-4. Sign in to the staff dashboard and go to **Orders** to find the test order. Successful orders can move through fulfilment. The catalogue, delivery areas, and test checkout toggle are under **Catalogue** and **Delivery and sales**.
-5. Pick another **Display currency** next to the bag. Check the product price, bag, and checkout summary. Select **Auto** to return to the country-based default.
+2. Open **AI Try-On**, use the sample image or upload a front-facing photo, choose a piece, and select **Create preview**. Adjust scale and vertical position, then save the look or copy its share link. The photo stays in the browser.
+3. Open a sample product in the collection, select an available size, add it to the bag, and continue to checkout. Staff can change review stock, names, and prices.
+4. Choose a delivery area. The seeded areas are Lagos Mainland, Lagos Island, and Abuja. The review autofills sample contact details. Select **Continue to test payment** and try a successful or failed result.
+5. Sign in to the staff dashboard and go to **Orders** to find the test order. Successful orders can move through fulfilment. The catalogue, delivery areas, and test checkout toggle are under **Catalogue** and **Delivery and sales**.
+6. Pick another **Display currency** next to the bag. Check the product price, bag, and checkout summary. Select **Auto** to return to the country-based default.
 
 Review payments are simulated. The hosted review keeps the order’s items and totals for the demo and discards contact and address fields. The staff dashboard uses sample data, and public inquiries from the review link to Instagram. Local rehearsal settings, hosted review edits, and production settings each live in their own storage.
 
