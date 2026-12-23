@@ -1,5 +1,11 @@
 export type StoreMode = 'preview' | 'rehearsal' | 'test' | 'live';
 export const fulfillmentSteps = ['unfulfilled', 'processing', 'dispatched', 'delivered'] as const;
+export const tryOnSlots = ['upper_body', 'lower_body', 'full_body', 'headwear', 'accessory'] as const;
+export const tryOnFits = ['oversized', 'regular', 'boxy'] as const;
+export type TryOnSlot = typeof tryOnSlots[number];
+export type TryOnFit = typeof tryOnFits[number];
+export type TryOnProviderId = 'fashn' | 'fal' | 'rehearsal';
+export type TryOnJobStatus = 'queued' | 'processing' | 'ready' | 'failed';
 
 export type Variant = {
   id: string;
@@ -17,6 +23,10 @@ export type Product = {
   price_kobo: number;
   image_url: string;
   image_alt: string;
+  try_on_enabled?: boolean;
+  try_on_slot?: TryOnSlot | null;
+  try_on_garment_url?: string | null;
+  try_on_fit?: TryOnFit | null;
   variants: Variant[];
 };
 

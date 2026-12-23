@@ -14,14 +14,18 @@ for (const file of (await readdir(originalSchema)).filter(name => name.endsWith(
   await db.exec(await readFile(new URL(file, originalSchema), 'utf8'));
 }
 const [{ count }] = (await db.query('SELECT COUNT(*)::integer AS count FROM products')).rows;
+const { products, deliveryZones } = JSON.parse(await readFile(new URL('../lib/review-catalogue.json', import.meta.url), 'utf8'));
 if (!count) {
-  const { products, deliveryZones } = JSON.parse(await readFile(new URL('../lib/review-catalogue.json', import.meta.url), 'utf8'));
   await db.transaction(async tx => {
     for (const product of products) {
       await tx.query(`
-        INSERT INTO products(id, slug, name, description, collection, price_kobo, image_url, image_alt, status, demo)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'published',true)`,
-      [product.id, product.slug, product.name, product.description, product.collection, product.price_kobo, product.image_url, product.image_alt]);
+        INSERT INTO products(id, slug, name, description, collection, price_kobo, image_url, image_alt, status, demo, try_on_enabled, try_on_slot, try_on_garment_url, try_on_fit)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'published',true,$9,$10,$11,$12)`,
+      [
+        product.id, product.slug, product.name, product.description, product.collection,
+        product.price_kobo, product.image_url, product.image_alt,
+        product.try_on_enabled ?? true, product.try_on_slot ?? 'upper_body', product.try_on_garment_url ?? null, product.try_on_fit ?? 'regular'
+      ]);
       for (const variant of product.variants) {
         await tx.query('INSERT INTO variants(id,product_id,size,colour,stock) VALUES ($1,$2,$3,$4,$5)',
           [variant.id, product.id, variant.size, variant.colour, variant.available]);
@@ -33,6 +37,15 @@ if (!count) {
     }
     await tx.query('UPDATE shop_settings SET sales_open = true WHERE id = 1');
   });
+} else {
+  // Backfill try-on metadata for existing local rehearsal databases without overwriting edits.
+  for (const product of products) {
+    await db.query(`
+      UPDATE products
+      SET try_on_enabled = $2, try_on_slot = $3, try_on_garment_url = $4, try_on_fit = $5
+      WHERE id = $1 AND try_on_slot IS NULL`,
+    [product.id, product.try_on_enabled ?? true, product.try_on_slot ?? 'upper_body', product.try_on_garment_url ?? null, product.try_on_fit ?? 'regular']);
+  }
 }
 
 const server = new PGLiteSocketServer({ db, host: '127.0.0.1', port: dbPort, maxConnections: 32 });

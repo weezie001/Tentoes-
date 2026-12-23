@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { archive } from '@/lib/editorial';
-import type { Product } from '@/lib/types';
+import { tryOnSlotLabel } from '@/lib/try-on';
+import { tryOnFits, tryOnSlots, type Product } from '@/lib/types';
 import { saveProduct } from '@/app/admin/(staff)/actions';
 
 export function StaffHeading({ title, note, children }: { title: string; note?: string; children?: React.ReactNode }) {
@@ -43,6 +44,24 @@ export function ProductForm({ product }: { product?: Omit<Product, 'variants'> &
     <label>Upload a photo <small>JPEG, PNG or WebP up to 4 MB</small><input name="photo" type="file" accept="image/jpeg,image/png,image/webp" /></label>
     <label>Or use a campaign image<select name="archive"><option value="">{product ? 'Keep current image' : 'Select an image'}</option>{archive.map(piece => <option value={piece.image} key={piece.id}>{piece.name}</option>)}</select></label>
     <label>Image description<input name="alt" required maxLength={180} defaultValue={product?.image_alt} placeholder="Describe the product for screen readers" /></label>
+    <fieldset className="staff-box">
+      <legend>AI Try-On settings</legend>
+      <label className="checkbox"><input name="try_on_enabled" type="checkbox" defaultChecked={product ? (product.try_on_enabled ?? false) : true} /> Enable in AI Try-On Studio</label>
+      <div className="field-pair">
+        <label>Garment slot
+          <select name="try_on_slot" defaultValue={product?.try_on_slot ?? 'upper_body'}>
+            {tryOnSlots.map(slot => <option key={slot} value={slot}>{tryOnSlotLabel(slot)}</option>)}
+          </select>
+        </label>
+        <label>Fit profile
+          <select name="try_on_fit" defaultValue={product?.try_on_fit ?? 'regular'}>
+            {tryOnFits.map(fit => <option key={fit} value={fit}>{fit}</option>)}
+          </select>
+        </label>
+      </div>
+      {product?.try_on_garment_url && <p><small>Dedicated try-on asset: {product.try_on_garment_url}</small></p>}
+      <label>Optional flat-lay / cutout photo <small>Leave blank to use main product image</small><input name="try_on_photo" type="file" accept="image/jpeg,image/png,image/webp" /></label>
+    </fieldset>
     <label className="checkbox"><input name="published" type="checkbox" defaultChecked={product?.status === 'published'} /> Publish in collection</label>
     <button className="button dark" type="submit">{product ? 'Save product' : 'Create product'}</button>
   </form>;

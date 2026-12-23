@@ -27,7 +27,8 @@ export async function catalogue(slug?: string): Promise<Product[]> {
   }
   return db(async client => {
     const products = (await client.query<Omit<Product, 'variants'>>(`
-      SELECT id, slug, name, description, collection, price_kobo, image_url, image_alt
+      SELECT id, slug, name, description, collection, price_kobo, image_url, image_alt,
+             try_on_enabled, try_on_slot, try_on_garment_url, try_on_fit
       FROM products p WHERE ${publicProducts} AND ($2::text IS NULL OR p.slug = $2)
       ORDER BY created_at, slug`, [localDemo(), slug ?? null])).rows;
     if (!products.length) return [];

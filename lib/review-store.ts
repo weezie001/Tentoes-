@@ -1,7 +1,8 @@
 import 'server-only';
 import reviewCatalogue from './review-catalogue.json';
 import { runtime } from './runtime';
-import type { DeliveryZone, Product, Variant } from './types';
+import { defaultTryOnFit, defaultTryOnSlot } from './try-on';
+import type { DeliveryZone, Product, TryOnFit, TryOnSlot, Variant } from './types';
 import { InputError } from './validation';
 
 export type ReviewProduct = Omit<Product, 'variants'> & {
@@ -9,10 +10,12 @@ export type ReviewProduct = Omit<Product, 'variants'> & {
   variants: (Variant & { active: boolean })[];
 };
 
-type ReviewStore = {
+export type ReviewStore = {
   products: ReviewProduct[];
   deliveryZones: (DeliveryZone & { active: boolean })[];
   checkoutOpen: boolean;
+  tryOnAiEnabled?: boolean;
+  tryOnDailyLimit?: number;
 };
 
 const key = 'settings/store.json';
@@ -23,19 +26,44 @@ export function reviewBucket() {
   return bucket;
 }
 
-function initialStore(): ReviewStore {
+function normalizeProduct(product: ReviewProduct): ReviewProduct {
+  const slot = product.try_on_slot ?? defaultTryOnSlot(product.collection);
+  const fit = product.try_on_fit ?? defaultTryOnFit(product.collection);
   return {
-    products: reviewCatalogue.products.map(product => ({
-      ...product, status: 'published', variants: product.variants.map(variant => ({ ...variant, active: true }))
-    })),
-    deliveryZones: reviewCatalogue.deliveryZones.map(zone => ({ ...zone, active: true })),
-    checkoutOpen: true
+    ...product,
+    try_on_enabled: product.try_on_enabled ?? slot !== 'accessory',
+    try_on_slot: slot,
+    try_on_garment_url: product.try_on_garment_url ?? null,
+    try_on_fit: fit
   };
 }
 
-export async function reviewStore() {
+function initialStore(): ReviewStore {
+  return {
+    products: reviewCatalogue.products.map(product => normalizeProduct({
+      ...product,
+      try_on_slot: product.try_on_slot as TryOnSlot,
+      try_on_fit: product.try_on_fit as TryOnFit,
+      status: 'published',
+      variants: product.variants.map(variant => ({ ...variant, active: true }))
+    })),
+    deliveryZones: reviewCatalogue.deliveryZones.map(zone => ({ ...zone, active: true })),
+    checkoutOpen: true,
+    tryOnAiEnabled: true,
+    tryOnDailyLimit: 150
+  };
+}
+
+export async function reviewStore(): Promise<ReviewStore> {
   const object = await reviewBucket().get(key);
-  return object ? object.json<ReviewStore>() : initialStore();
+  if (!object) return initialStore();
+  const parsed = await object.json<ReviewStore>();
+  return {
+    ...parsed,
+    products: parsed.products.map(normalizeProduct),
+    tryOnAiEnabled: parsed.tryOnAiEnabled ?? true,
+    tryOnDailyLimit: parsed.tryOnDailyLimit ?? 150
+  };
 }
 
 export async function editReviewStore(edit: (store: ReviewStore) => void | Promise<void>) {

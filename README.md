@@ -28,7 +28,7 @@ pnpm review
 - Select a size, add the item to your bag, enter dummy delivery details and choose an area. At the payment screen, select a simulated outcome. A successful order appears in the staff dashboard and can move through fulfilment. No external provider receives the rehearsal data.
 - Use **Delivery and sales** to close checkout and review the pre-sale storefront. Open it again to rehearse another order.
 - The local PostgreSQL data persists in `.local/review`. Sample product prices, sizes, stock and delivery fees belong to the rehearsal database. Use `TENTOES_REVIEW_DATA` to point a rehearsal at a separate local database.
-- Try-On Studio is a starter, private browser preview: a shopper selects a Tentoes piece and the transparent garment still is fitted over their local photo. Photos are not uploaded or stored. The production image-model provider can be connected after the fitting interaction and garment cutouts are approved.
+- Try-On Studio runs through a provider-agnostic async job pipeline (`/api/try-on/jobs`) with EXIF stripping, photo pre-flight checks, content-hash caching, before/after comparison, multi-piece outfit layering, size hints, saved looks with side-by-side comparison, look card export, and direct Add to Bag. By default it runs in zero-cost `rehearsal` mode; set `FASHN_API_KEY` (with `TRYON_PROVIDER=fashn`) or `FAL_KEY` (with `TRYON_PROVIDER=fal`) to enable live AI cloth draping, and add an R2 lifecycle rule expiring `tryon-tmp/` after 1 day.
 - With the local server active, `pnpm test:review` exercises the store API and order flow using disposable synthetic orders. `pnpm build` verifies the production Next.js build. Use `pnpm review --production` to review that build.
 
 ## Publish a client review

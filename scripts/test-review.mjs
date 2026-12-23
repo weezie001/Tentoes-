@@ -6,6 +6,7 @@ const port = Number(process.env.TENTOES_REVIEW_PORT ?? 3090);
 const dbPort = Number(process.env.TENTOES_REVIEW_DB_PORT ?? 55448);
 const base = 'http://127.0.0.1:' + port;
 const testIds = [];
+const tryOnJobIds = [];
 const variantId = 'fb429687-683b-4fc5-97ea-32cae1311012';
 const zoneId = 'ab429687-683b-4fc5-97ea-32cae1311001';
 
@@ -93,8 +94,52 @@ try {
   const noSignature = await fetch(base + '/api/paystack/webhook', { method: 'POST', body: '{ "event": "charge.success" }' });
   assert.equal(noSignature.status, 401);
 
-  console.log('Passed: public routes and media, admin access protection, authoritative totals, sold-out checks, stock holds, idempotent paid order, one receipt job, failed payment and webhook signature rejection.');
+  // Verify product page Try-On CTA and Try-On Studio async job + cache + bag conversion pipeline
+  const productHtml = await (await get('/shop/dove-graphic-tee')).text();
+  assert.match(productHtml, /\/try-on\?piece=dove-graphic-tee/);
+
+  const missingConsent = new FormData();
+  missingConsent.set('productSlug', 'dove-graphic-tee');
+  missingConsent.set('useSample', '1');
+  const noConsentRes = await fetch(base + '/api/try-on/jobs', { method: 'POST', headers: { origin: base }, body: missingConsent });
+  assert.equal(noConsentRes.status, 400);
+
+  const badOriginRes = await fetch(base + '/api/try-on/jobs', { method: 'POST', headers: { origin: 'https://example.com' }, body: missingConsent });
+  assert.equal(badOriginRes.status, 403);
+
+  const validTryOn = new FormData();
+  validTryOn.set('productSlug', 'dove-graphic-tee');
+  validTryOn.set('colour', 'Black');
+  validTryOn.set('useSample', '1');
+  validTryOn.set('consent', '1');
+  const createdRes = await fetch(base + '/api/try-on/jobs', { method: 'POST', headers: { origin: base }, body: validTryOn });
+  assert.equal(createdRes.status, 201);
+  const createdBody = await createdRes.json();
+  assert.equal(createdBody.job.status, 'ready');
+  assert.equal(createdBody.job.productSlug, 'dove-graphic-tee');
+  tryOnJobIds.push(createdBody.job.id);
+
+  const polledRes = await get('/api/try-on/jobs/' + createdBody.job.id);
+  const polledBody = await polledRes.json();
+  assert.equal(polledBody.job.id, createdBody.job.id);
+  assert.equal(polledBody.job.status, 'ready');
+
+  const cachedRes = await fetch(base + '/api/try-on/jobs', { method: 'POST', headers: { origin: base }, body: validTryOn });
+  assert.equal(cachedRes.status, 201);
+  const cachedBody = await cachedRes.json();
+  assert.equal(cachedBody.job.cacheHit, true);
+  tryOnJobIds.push(cachedBody.job.id);
+
+  const convertRes = await fetch(base + '/api/try-on/jobs/' + createdBody.job.id, { method: 'POST', headers: { origin: base } });
+  assert.equal(convertRes.status, 200);
+  const convCheck = await client.query('SELECT converted_to_bag FROM try_on_jobs WHERE id = $1', [createdBody.job.id]);
+  assert.equal(convCheck.rows[0].converted_to_bag, true);
+
+  console.log('Passed: public routes and media, admin access protection, authoritative totals, sold-out checks, stock holds, idempotent paid order, one receipt job, failed payment, webhook signature rejection, and AI Try-On job/cache/conversion flow.');
 } finally {
+  if (tryOnJobIds.length) {
+    await client.query('DELETE FROM try_on_jobs WHERE id = ANY($1::uuid[])', [tryOnJobIds]);
+  }
   if (testIds.length) {
     await client.query('BEGIN');
     try {

@@ -3,6 +3,7 @@ import { rows } from '@/lib/db';
 import { sendOutbox } from '@/lib/email';
 import { reconcile } from '@/lib/orders';
 import { paymentMode, setting } from '@/lib/runtime';
+import { cleanupExpiredTryOn } from '@/lib/tryon-jobs';
 
 export async function POST(request: Request) {
   const secret = setting('MAINTENANCE_SECRET');
@@ -20,6 +21,7 @@ export async function POST(request: Request) {
     await Promise.allSettled(pending.map(item => reconcile(item.reference)));
   }
   const sent = await sendOutbox();
+  const tryOnCleaned = await cleanupExpiredTryOn();
   await rows('DELETE FROM rate_limits WHERE expires_at < now()');
-  return Response.json({ sent });
+  return Response.json({ sent, tryOnCleaned });
 }

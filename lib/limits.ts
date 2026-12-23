@@ -11,7 +11,11 @@ export async function limit(action: string, count: number, minutes: number) {
   const key = action + ':' + createHash('sha256').update(identity).digest('hex');
   if (clientReview()) {
     const { env } = runtime();
-    const limiter = action === 'login' ? env.REVIEW_LOGIN_RATE_LIMIT : env.REVIEW_RATE_LIMIT;
+    const limiter = action === 'login'
+      ? env.REVIEW_LOGIN_RATE_LIMIT
+      : action === 'tryon'
+        ? (env.TRYON_RATE_LIMIT ?? env.REVIEW_RATE_LIMIT)
+        : env.REVIEW_RATE_LIMIT;
     if (limiter && !(await limiter.limit({ key: 'tentoes-review:' + key })).success) throw new InputError('Too many attempts. Please try again in a few minutes.', 429);
     return;
   }

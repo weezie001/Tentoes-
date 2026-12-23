@@ -12,7 +12,7 @@ import { type Order, reconcile } from '@/lib/orders';
 import { fulfillReviewOrder } from '@/lib/review-orders';
 import { editReviewStore, type ReviewProduct } from '@/lib/review-store';
 import { clientReview, localDemo, origin, paymentMode } from '@/lib/runtime';
-import { fulfillmentSteps } from '@/lib/types';
+import { fulfillmentSteps, tryOnFits, tryOnSlots, type TryOnFit, type TryOnSlot } from '@/lib/types';
 import { InputError, integer, text, uuid } from '@/lib/validation';
 
 function toggle(form: FormData, key: string) {
@@ -57,6 +57,13 @@ export async function saveProduct(form: FormData) {
     const price = integer(form.get('price'), 'Price in naira', 1, 1000000) * 100;
     const alt = text(form.get('alt'), 'Image description', 180);
     const status = toggle(form, 'published') ? 'published' : 'draft';
+    const tryOnEnabled = toggle(form, 'try_on_enabled');
+    const rawSlot = String(form.get('try_on_slot') ?? 'upper_body');
+    const tryOnSlot: TryOnSlot = (tryOnSlots as readonly string[]).includes(rawSlot) ? (rawSlot as TryOnSlot) : 'upper_body';
+    const rawFit = String(form.get('try_on_fit') ?? 'regular');
+    const tryOnFit: TryOnFit = (tryOnFits as readonly string[]).includes(rawFit) ? (rawFit as TryOnFit) : 'regular';
+    const tryOnPhoto = form.get('try_on_photo');
+    const uploadedTryOnPhoto = tryOnPhoto instanceof File && tryOnPhoto.size > 0 ? await storePhoto(tryOnPhoto) : undefined;
     if (clientReview()) {
       await editReviewStore(async store => {
         const index = store.products.findIndex(product => product.id === id);
@@ -65,23 +72,31 @@ export async function saveProduct(form: FormData) {
         if (store.products.some(product => product.slug === slug && product.id !== id)) throw new InputError('This slug is already used.');
         const product: ReviewProduct = {
           id, slug, name, description, collection, status, price_kobo: price, image_alt: alt,
-          image_url: await productImage(form, existing?.image_url), variants: existing?.variants ?? []
+          image_url: await productImage(form, existing?.image_url),
+          try_on_enabled: tryOnEnabled,
+          try_on_slot: tryOnSlot,
+          try_on_garment_url: uploadedTryOnPhoto ?? existing?.try_on_garment_url ?? null,
+          try_on_fit: tryOnFit,
+          variants: existing?.variants ?? []
         };
         if (existing) store.products[index] = product;
         else store.products.push(product);
       });
       return;
     }
-    const existing = rawId ? (await rows<{image_url: string}>('SELECT image_url FROM products WHERE id = $1', [id]))[0] : undefined;
+    const existing = rawId ? (await rows<{ image_url: string; try_on_garment_url: string | null }>('SELECT image_url, try_on_garment_url FROM products WHERE id = $1', [id]))[0] : undefined;
     if (rawId && !existing) throw new InputError('Product not found.');
     const claimed = (await rows<{id: string}>('SELECT id FROM products WHERE slug = $1 AND id <> $2', [slug, id]))[0];
     if (claimed) throw new InputError('This slug is already used.');
     const image = await productImage(form, existing?.image_url);
-    await rows(`INSERT INTO products(id, slug, name, description, collection, price_kobo, image_url, image_alt, status)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(id) DO UPDATE SET
+    const tryOnGarmentUrl = uploadedTryOnPhoto ?? existing?.try_on_garment_url ?? null;
+    await rows(`INSERT INTO products(id, slug, name, description, collection, price_kobo, image_url, image_alt, status, try_on_enabled, try_on_slot, try_on_garment_url, try_on_fit)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) ON CONFLICT(id) DO UPDATE SET
       slug = EXCLUDED.slug, name = EXCLUDED.name, description = EXCLUDED.description, collection = EXCLUDED.collection,
       price_kobo = EXCLUDED.price_kobo, image_url = EXCLUDED.image_url, image_alt = EXCLUDED.image_alt,
-      status = EXCLUDED.status, updated_at = now()`, [id, slug, name, description, collection, price, image, alt, status]);
+      status = EXCLUDED.status, try_on_enabled = EXCLUDED.try_on_enabled, try_on_slot = EXCLUDED.try_on_slot,
+      try_on_garment_url = EXCLUDED.try_on_garment_url, try_on_fit = EXCLUDED.try_on_fit, updated_at = now()`,
+      [id, slug, name, description, collection, price, image, alt, status, tryOnEnabled, tryOnSlot, tryOnGarmentUrl, tryOnFit]);
   });
 }
 
@@ -178,6 +193,21 @@ export async function saveSales(form: FormData) {
       if (!ready.products || !ready.delivery) throw new InputError('Publish an in-stock product and activate a delivery area first.');
     }
     await rows('UPDATE shop_settings SET sales_open = $1 WHERE id = 1', [enabled]);
+  });
+}
+
+export async function saveTryOnSettings(form: FormData) {
+  await record('/admin/settings', async () => {
+    const enabled = toggle(form, 'try_on_ai_enabled');
+    const dailyLimit = integer(form.get('try_on_daily_limit'), 'Daily try-on limit', 0, 100000);
+    if (clientReview()) {
+      await editReviewStore(store => {
+        store.tryOnAiEnabled = enabled;
+        store.tryOnDailyLimit = dailyLimit;
+      });
+      return;
+    }
+    await rows('UPDATE shop_settings SET try_on_ai_enabled = $1, try_on_daily_limit = $2 WHERE id = 1', [enabled, dailyLimit]);
   });
 }
 

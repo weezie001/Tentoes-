@@ -7,6 +7,7 @@ import type { Order } from '@/lib/orders';
 import { recentReviewOrders } from '@/lib/review-orders';
 import { reviewStore } from '@/lib/review-store';
 import { clientReview } from '@/lib/runtime';
+import { tryOnMetrics, tryOnSettings } from '@/lib/tryon-jobs';
 import { money } from '@/lib/types';
 
 type Stats = { products: number; paid: number; to_ship: number; inquiries: number };
@@ -42,6 +43,8 @@ export default async function Dashboard() {
     latest = orders;
     mode = storeMode;
   }
+  const [tryOnStats, tryOnConfig] = await Promise.all([tryOnMetrics(), tryOnSettings()]);
+  const cacheRate = tryOnStats.totalJobs > 0 ? Math.round((tryOnStats.cacheHits / tryOnStats.totalJobs) * 100) : 0;
   return <>
     <StaffHeading title="Store overview" note={review ? 'Manage the sample collection, test checkout and recent orders.' : 'Manage the collection, checkout and orders.'}><Status value={mode} /></StaffHeading>
     <div className="metrics">
@@ -49,7 +52,12 @@ export default async function Dashboard() {
       <Link href="/admin/orders?status=paid"><span>{review ? 'Successful test orders' : 'Paid orders'}</span><strong>{stats.paid}</strong></Link>
       <Link href="/admin/orders?status=paid"><span>To fulfil</span><strong>{stats.to_ship}</strong></Link>
       {!review && <Link href="/admin/inquiries"><span>Open inquiries</span><strong>{stats.inquiries}</strong></Link>}
+      <Link href="/admin/settings"><span>Try-On previews</span><strong>{tryOnStats.totalJobs}</strong></Link>
+      <Link href="/admin/settings"><span>Try-On → Bag</span><strong>{tryOnStats.bagConversions}</strong></Link>
     </div>
+    <section className="staff-box"><div className="spread"><h2>AI Try-On Studio</h2><Link href="/admin/settings" className="underlined">Manage Try-On</Link></div>
+      <p>Provider: <strong>{tryOnConfig.providerLabel}</strong> · Status: <strong>{tryOnConfig.aiEnabled ? 'Active' : 'Paused'}</strong> · Today: <strong>{tryOnStats.todayJobs}/{tryOnConfig.dailyLimit}</strong> · Cache hit rate: <strong>{cacheRate}%</strong>{tryOnStats.avgLatencyMs !== null ? ` · Avg render: ${tryOnStats.avgLatencyMs} ms` : ''}.</p>
+    </section>
     <section className="staff-box"><div className="spread"><h2>Latest orders</h2><Link href="/admin/orders" className="underlined">All orders</Link></div>
       {latest.length ? <div className="table-wrap"><table><thead><tr><th>Reference</th><th>Placed</th><th>Total</th><th>Payment</th></tr></thead><tbody>
         {latest.map(order => <tr key={order.id}><td><Link className="underlined" href={'/admin/orders/' + order.id}>{order.reference}</Link></td><td>{dateTime(order.created_at)}</td><td>{money(order.total_kobo)}</td><td><Status value={order.payment_status} /></td></tr>)}

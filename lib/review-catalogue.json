@@ -9,6 +9,10 @@
       "price_kobo": 3000000,
       "image_url": "/media/reel-piece-6.webp",
       "image_alt": "Black tee with a white dove and red Ten Toes lettering",
+      "try_on_enabled": true,
+      "try_on_slot": "upper_body",
+      "try_on_garment_url": "/media/reel-piece-6.webp",
+      "try_on_fit": "boxy",
       "variants": [
         {
           "id": "fb429687-683b-4fc5-97ea-32cae1311011",
@@ -45,6 +49,10 @@
       "price_kobo": 2500000,
       "image_url": "/media/reel-piece-0.webp",
       "image_alt": "White tee with the Tentoes footprint graphic",
+      "try_on_enabled": true,
+      "try_on_slot": "upper_body",
+      "try_on_garment_url": "/media/reel-piece-0.webp",
+      "try_on_fit": "boxy",
       "variants": [
         {
           "id": "fb429687-683b-4fc5-97ea-32cae1311021",
@@ -75,6 +83,10 @@
       "price_kobo": 2800000,
       "image_url": "/media/reel-piece-1.webp",
       "image_alt": "Black tee showing the Tentoes photo graphic",
+      "try_on_enabled": true,
+      "try_on_slot": "upper_body",
+      "try_on_garment_url": "/media/reel-piece-1.webp",
+      "try_on_fit": "oversized",
       "variants": [
         {
           "id": "fb429687-683b-4fc5-97ea-32cae1311031",
@@ -99,6 +111,10 @@
       "price_kobo": 4200000,
       "image_url": "/media/products/project-worldwide-white-shirt.jpeg",
       "image_alt": "White Project Worldwide Tentoes shirt shown from the back",
+      "try_on_enabled": true,
+      "try_on_slot": "upper_body",
+      "try_on_garment_url": null,
+      "try_on_fit": "oversized",
       "variants": [
         { "id": "fb429687-683b-4fc5-97ea-32cae1311010", "size": "S", "colour": "White", "available": 0 },
         { "id": "fb429687-683b-4fc5-97ea-32cae1312011", "size": "M", "colour": "White", "available": 0 },
@@ -115,6 +131,10 @@
       "price_kobo": 4200000,
       "image_url": "/media/products/project-worldwide-black-shirt.jpeg",
       "image_alt": "Black Project Worldwide Tentoes shirt on a model",
+      "try_on_enabled": true,
+      "try_on_slot": "upper_body",
+      "try_on_garment_url": null,
+      "try_on_fit": "oversized",
       "variants": [
         { "id": "fb429687-683b-4fc5-97ea-32cae1312014", "size": "S", "colour": "Black", "available": 0 },
         { "id": "fb429687-683b-4fc5-97ea-32cae1311015", "size": "M", "colour": "Black", "available": 0 },
@@ -131,6 +151,10 @@
       "price_kobo": 2200000,
       "image_url": "/media/products/no-fair-play-tank.jpeg",
       "image_alt": "Black sleeveless Tentoes No Fair Play graphic tank",
+      "try_on_enabled": true,
+      "try_on_slot": "upper_body",
+      "try_on_garment_url": null,
+      "try_on_fit": "boxy",
       "variants": [
         { "id": "fb429687-683b-4fc5-97ea-32cae1311018", "size": "S", "colour": "Black", "available": 0 },
         { "id": "fb429687-683b-4fc5-97ea-32cae1311019", "size": "M", "colour": "Black", "available": 0 },
@@ -147,6 +171,10 @@
       "price_kobo": 2200000,
       "image_url": "/media/products/tentoes-fuck-tank.jpeg",
       "image_alt": "Black Tentoes FUCK sleeveless tank with a white graphic",
+      "try_on_enabled": true,
+      "try_on_slot": "upper_body",
+      "try_on_garment_url": null,
+      "try_on_fit": "boxy",
       "variants": [
         { "id": "fb429687-683b-4fc5-97ea-32cae1312022", "size": "S", "colour": "Black", "available": 0 },
         { "id": "fb429687-683b-4fc5-97ea-32cae1312023", "size": "M", "colour": "Black", "available": 0 },
@@ -163,6 +191,10 @@
       "price_kobo": 3000000,
       "image_url": "/media/products/meez-fest-tee.jpeg",
       "image_alt": "Black MEEZ Fest Tentoes graphic tee",
+      "try_on_enabled": true,
+      "try_on_slot": "upper_body",
+      "try_on_garment_url": null,
+      "try_on_fit": "boxy",
       "variants": [
         { "id": "fb429687-683b-4fc5-97ea-32cae1311026", "size": "S", "colour": "Black", "available": 0 },
         { "id": "fb429687-683b-4fc5-97ea-32cae1311027", "size": "M", "colour": "Black", "available": 0 },
@@ -179,6 +211,10 @@
       "price_kobo": 4500000,
       "image_url": "/media/products/tentoes-jersey-black.jpeg",
       "image_alt": "Black Tentoes graphic jersey with a white collar and crest",
+      "try_on_enabled": true,
+      "try_on_slot": "upper_body",
+      "try_on_garment_url": null,
+      "try_on_fit": "boxy",
       "variants": [
         { "id": "fb429687-683b-4fc5-97ea-32cae1311030", "size": "S", "colour": "Black", "available": 0 },
         { "id": "fb429687-683b-4fc5-97ea-32cae1312031", "size": "M", "colour": "Black", "available": 0 },
@@ -195,6 +231,10 @@
       "price_kobo": 3800000,
       "image_url": "/media/products/tentoes-colourblock-polo.jpeg",
       "image_alt": "Navy and green Tentoes colourblock polo with red trim",
+      "try_on_enabled": true,
+      "try_on_slot": "upper_body",
+      "try_on_garment_url": null,
+      "try_on_fit": "regular",
       "variants": [
         { "id": "fb429687-683b-4fc5-97ea-32cae1311034", "size": "S", "colour": "Navy / Green", "available": 0 },
         { "id": "fb429687-683b-4fc5-97ea-32cae1311035", "size": "M", "colour": "Navy / Green", "available": 0 },
@@ -211,6 +251,10 @@
       "price_kobo": 7000000,
       "image_url": "/media/products/utility-tracksuit-grey.jpeg",
       "image_alt": "Grey Tentoes zip jacket and matching shorts set",
+      "try_on_enabled": true,
+      "try_on_slot": "full_body",
+      "try_on_garment_url": null,
+      "try_on_fit": "regular",
       "variants": [
         { "id": "fb429687-683b-4fc5-97ea-32cae1311038", "size": "S", "colour": "Grey", "available": 0 },
         { "id": "fb429687-683b-4fc5-97ea-32cae1311039", "size": "M", "colour": "Grey", "available": 0 },
@@ -227,6 +271,10 @@
       "price_kobo": 7000000,
       "image_url": "/media/products/utility-tracksuit-olive.jpeg",
       "image_alt": "Olive and black Tentoes utility jacket and trouser set design",
+      "try_on_enabled": true,
+      "try_on_slot": "full_body",
+      "try_on_garment_url": null,
+      "try_on_fit": "regular",
       "variants": [
         { "id": "fb429687-683b-4fc5-97ea-32cae1311042", "size": "S", "colour": "Olive", "available": 0 },
         { "id": "fb429687-683b-4fc5-97ea-32cae1311043", "size": "M", "colour": "Olive", "available": 0 },
@@ -243,6 +291,10 @@
       "price_kobo": 3500000,
       "image_url": "/media/products/black-denim-shorts.jpeg",
       "image_alt": "Black denim cargo shorts with Tentoes footprint embroidery",
+      "try_on_enabled": true,
+      "try_on_slot": "lower_body",
+      "try_on_garment_url": null,
+      "try_on_fit": "regular",
       "variants": [
         { "id": "fb429687-683b-4fc5-97ea-32cae1311046", "size": "30", "colour": "Black", "available": 0 },
         { "id": "fb429687-683b-4fc5-97ea-32cae1311047", "size": "32", "colour": "Black", "available": 0 },
@@ -259,6 +311,10 @@
       "price_kobo": 1800000,
       "image_url": "/media/products/tentoes-balaclava.jpeg",
       "image_alt": "Black Tentoes balaclava with white footprint graphics",
+      "try_on_enabled": true,
+      "try_on_slot": "headwear",
+      "try_on_garment_url": null,
+      "try_on_fit": "regular",
       "variants": [
         { "id": "fb429687-683b-4fc5-97ea-32cae1311050", "size": "OS", "colour": "Black", "available": 0 }
       ]
@@ -272,6 +328,10 @@
       "price_kobo": 1500000,
       "image_url": "/media/products/tentoes-beanie-red.jpeg",
       "image_alt": "Red Tentoes scorpion graphic beanie",
+      "try_on_enabled": true,
+      "try_on_slot": "headwear",
+      "try_on_garment_url": null,
+      "try_on_fit": "regular",
       "variants": [
         { "id": "fb429687-683b-4fc5-97ea-32cae1311051", "size": "OS", "colour": "Red", "available": 0 }
       ]
@@ -285,6 +345,10 @@
       "price_kobo": 1500000,
       "image_url": "/media/products/tentoes-beanie-green.jpeg",
       "image_alt": "Green Tentoes scorpion graphic beanie",
+      "try_on_enabled": true,
+      "try_on_slot": "headwear",
+      "try_on_garment_url": null,
+      "try_on_fit": "regular",
       "variants": [
         { "id": "fb429687-683b-4fc5-97ea-32cae1311052", "size": "OS", "colour": "Green", "available": 0 }
       ]
@@ -298,6 +362,10 @@
       "price_kobo": 1500000,
       "image_url": "/media/products/tentoes-beanie-purple.jpeg",
       "image_alt": "Purple Tentoes scorpion graphic beanie",
+      "try_on_enabled": true,
+      "try_on_slot": "headwear",
+      "try_on_garment_url": null,
+      "try_on_fit": "regular",
       "variants": [
         { "id": "fb429687-683b-4fc5-97ea-32cae1311053", "size": "OS", "colour": "Purple", "available": 0 }
       ]
@@ -311,6 +379,10 @@
       "price_kobo": 1500000,
       "image_url": "/media/products/tentoes-beanie-black.jpeg",
       "image_alt": "Black Tentoes scorpion graphic beanie",
+      "try_on_enabled": true,
+      "try_on_slot": "headwear",
+      "try_on_garment_url": null,
+      "try_on_fit": "regular",
       "variants": [
         { "id": "fb429687-683b-4fc5-97ea-32cae1311054", "size": "OS", "colour": "Black", "available": 0 }
       ]
@@ -324,6 +396,10 @@
       "price_kobo": 6500000,
       "image_url": "/media/products/tentoes-utility-jacket.jpeg",
       "image_alt": "Black Tentoes utility jacket worn by two models",
+      "try_on_enabled": true,
+      "try_on_slot": "upper_body",
+      "try_on_garment_url": null,
+      "try_on_fit": "oversized",
       "variants": [
         { "id": "fb429687-683b-4fc5-97ea-32cae1311055", "size": "S", "colour": "Black", "available": 0 },
         { "id": "fb429687-683b-4fc5-97ea-32cae1311056", "size": "M", "colour": "Black", "available": 0 },
@@ -340,6 +416,10 @@
       "price_kobo": 3500000,
       "image_url": "/media/products/tentoes-bag-collection.jpeg",
       "image_alt": "Tentoes bags and pouches arranged in a lifestyle scene",
+      "try_on_enabled": false,
+      "try_on_slot": "accessory",
+      "try_on_garment_url": null,
+      "try_on_fit": "regular",
       "variants": [
         { "id": "fb429687-683b-4fc5-97ea-32cae1311059", "size": "OS", "colour": "Mixed", "available": 0 }
       ]

@@ -6,17 +6,20 @@ type Bindings = Record<string, unknown> & {
   HYPERDRIVE?: { connectionString: string };
   PRODUCT_MEDIA?: {
     get(key: string): Promise<ObjectBody | null>;
-    put(key: string, data: ArrayBuffer, options: { httpMetadata: { contentType: string } }): Promise<unknown>;
+    put(key: string, data: ArrayBuffer | Uint8Array, options: { httpMetadata: { contentType: string } }): Promise<unknown>;
+    delete?(key: string): Promise<void>;
   };
   REVIEW_ORDERS?: {
-    get(key: string): Promise<{ etag: string; json<T>(): Promise<T> } | null>;
-    put(key: string, value: string, options: { onlyIf: Headers }): Promise<{ etag: string } | null>;
+    get(key: string): Promise<{ etag: string; json<T>(): Promise<T>; body?: ReadableStream; httpMetadata?: { contentType?: string }; httpEtag?: string } | null>;
+    put(key: string, value: string | ArrayBuffer | Uint8Array, options?: { onlyIf?: Headers; httpMetadata?: { contentType?: string } }): Promise<{ etag: string } | null>;
+    delete?(key: string): Promise<void>;
     list(options: { prefix: string; cursor?: string }): Promise<
       { objects: { key: string; uploaded: Date }[] } & ({ truncated: false } | { truncated: true; cursor: string })
     >;
   };
   REVIEW_RATE_LIMIT?: { limit(input: { key: string }): Promise<{ success: boolean }> };
   REVIEW_LOGIN_RATE_LIMIT?: { limit(input: { key: string }): Promise<{ success: boolean }> };
+  TRYON_RATE_LIMIT?: { limit(input: { key: string }): Promise<{ success: boolean }> };
   EMAIL?: { send(message: { from: string; to: string; subject: string; text: string; replyTo?: string }): Promise<unknown> };
 };
 
