@@ -6,10 +6,10 @@
 
 | Destination | What it is for |
 | --- | --- |
-| [Client review](https://10toes-review.pages.dev/) | The public link to send to the client. |
-| [Collection](https://10toes-review.pages.dev/shop) | Start here for the shopping demo and display-currency selector. |
-| [AI Try-On](https://10toes-review.pages.dev/try-on) | Upload a photo locally, preview a piece, save a look, and share the try-on link. |
-| [Staff sign-in](https://10toes-review.pages.dev/admin/login) | Private access to the hosted review admin. Get the temporary password from Weezie separately. |
+| [Live review site](https://tentoesnetwork.com/) | Primary brand domain serving the review build (`www.tentoesnetwork.com` and `10toes-review.pages.dev` redirect here). |
+| [Collection](https://tentoesnetwork.com/shop) | Start here for the shopping demo, compact category/colour filters, rack, and display-currency selector. |
+| [Embedded AI Try-On](https://tentoesnetwork.com/shop/footprint-graphic-tee) | Owner-controlled AI Try-On embedded directly on enabled product pages with silhouette photo guides. |
+| [Staff sign-in](https://tentoesnetwork.com/admin/login) | Private access to the hosted review admin. Get the temporary password from Weezie separately. |
 | [GitHub repository](https://github.com/weezie001/Tentoes-) | Source of the application. The default branch is `main`. |
 
 On Weezie’s Mac, `~/Downloads/tentoes/phase-one` is the repository root. The parent `~/Downloads/tentoes` folder also holds the project brief, proposal, and early prototypes. Open `phase-one` to work on the deployed product.
@@ -100,7 +100,7 @@ flowchart LR
 | Review configuration | Current setup |
 | --- | --- |
 | Pages gateway | [`cloudflare/review-address`](cloudflare/review-address/) contains the tiny `_worker.js` and Pages binding config. Routine app changes deploy to `tentoes-review`. Update the Pages project when its gateway or binding changes. |
-| Worker environment | `TENTOES_ENV=client-review` and `APP_ORIGIN=https://10toes-review.pages.dev`. Keep the exact HTTPS origin with no trailing slash. `WORKER_SELF_REFERENCE` points at `tentoes-review`. |
+| Worker environment | `TENTOES_ENV=client-review` and `APP_ORIGIN=https://tentoesnetwork.com`. Keep the exact HTTPS origin with no trailing slash. `WORKER_SELF_REFERENCE` points at `tentoes-review`. Custom domains `tentoesnetwork.com` and `www.tentoesnetwork.com` are bound directly to the Worker. |
 | Review storage | Both `REVIEW_ORDERS` and `PRODUCT_MEDIA` bind to the private `tentoes-review-orders` bucket. `orders/` has a seven-day expiration rule. `settings/store.json` persists staff catalogue and delivery edits and the test checkout setting. Product uploads use separate object keys. |
 | Review limits | `REVIEW_RATE_LIMIT` is configured for 35 requests per minute and `REVIEW_LOGIN_RATE_LIMIT` for eight per minute. Keep each binding’s namespace consistent across redeploys. |
 | Worker secrets | The review uses `SESSION_SECRET` and `REVIEW_ADMIN_PASSWORD_HASH`. See the [README](README.md#publish-a-client-review) for generating a replacement review credential. Weezie provides credentials through a private channel. |
