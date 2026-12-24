@@ -44,9 +44,11 @@ const home = await (await get('/')).text();
 assert.match(home, /Local store rehearsal/);
 assert.match(home, /Project Worldwide/);
 assert.equal((await (await get('/api/health')).json()).ready, true);
-for (const path of ['/shop','/shop/dove-graphic-tee','/try-on','/journal','/journal/the-red-line','/about','/contact','/privacy','/shipping','/bag','/checkout','/admin/login']) {
+for (const path of ['/shop','/shop/dove-graphic-tee','/journal','/journal/the-red-line','/about','/contact','/privacy','/shipping','/bag','/checkout','/admin/login']) {
   await get(path);
 }
+await get('/try-on', 307);
+await get('/try-on?piece=dove-graphic-tee', 307);
 await get('/admin', 307);
 await get('/shop/unknown-product', 404);
 for (let i = 0; i < 10; i++) await get('/media/reel-piece-' + i + '.webp');
@@ -94,9 +96,10 @@ try {
   const noSignature = await fetch(base + '/api/paystack/webhook', { method: 'POST', body: '{ "event": "charge.success" }' });
   assert.equal(noSignature.status, 401);
 
-  // Verify product page Try-On CTA and Try-On Studio async job + cache + bag conversion pipeline
+  // Verify embedded Try-On display on selected product page & async job + cache + bag conversion pipeline
   const productHtml = await (await get('/shop/dove-graphic-tee')).text();
-  assert.match(productHtml, /\/try-on\?piece=dove-graphic-tee/);
+  assert.match(productHtml, /AI Try-On/);
+  assert.match(productHtml, /product-tryon-dock/);
 
   const missingConsent = new FormData();
   missingConsent.set('productSlug', 'dove-graphic-tee');

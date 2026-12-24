@@ -1,40 +1,13 @@
-import type { Metadata } from 'next';
-import { TryOnStudio } from '@/components/try-on-studio';
-import { catalogue, storefrontMode } from '@/lib/catalogue';
-import { tryOnSettings } from '@/lib/tryon-jobs';
+import { redirect } from 'next/navigation';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  title: 'AI Try-On',
-  description: 'Upload a photo, preview Tentoes garments with AI virtual fitting, build full outfits, and add your size straight to your bag.'
-};
+type Props = { searchParams: Promise<{ piece?: string }> };
 
-type Props = { searchParams: Promise<{ piece?: string; colour?: string }> };
-
-export default async function TryOnPage({ searchParams }: Props) {
-  const [products, mode, settings, query] = await Promise.all([
-    catalogue(),
-    storefrontMode(),
-    tryOnSettings(),
-    searchParams
-  ]);
-  return <div className="section shell try-on-page">
-    <header className="page-hero try-on-hero">
-      <p className="mini">Ten Toes Network / {settings.liveAi ? 'Live AI Fitting' : 'Try-On Studio'}</p>
-      <h1>TRY IT ON.</h1>
-      <p className="lede">
-        Choose a garment type and size, follow the silhouette guide to upload your photo, and let the AI swap only that piece in your chosen fit—leaving your face, pose, other clothes, and background untouched.
-      </p>
-    </header>
-    <TryOnStudio
-      products={products}
-      initialSlug={query.piece}
-      initialColour={query.colour}
-      storeMode={mode}
-      aiEnabled={settings.aiEnabled}
-      liveAi={settings.liveAi}
-      providerLabel={settings.providerLabel}
-    />
-  </div>;
+export default async function TryOnRedirectPage({ searchParams }: Props) {
+  const { piece } = await searchParams;
+  if (piece && /^[a-z0-9-]+$/i.test(piece)) {
+    redirect('/shop/' + encodeURIComponent(piece) + '?tryon=1#try-on');
+  }
+  redirect('/shop');
 }

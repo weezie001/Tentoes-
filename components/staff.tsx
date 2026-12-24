@@ -46,7 +46,7 @@ export function ProductForm({ product }: { product?: Omit<Product, 'variants'> &
     <label>Image description<input name="alt" required maxLength={180} defaultValue={product?.image_alt} placeholder="Describe the product for screen readers" /></label>
     <fieldset className="staff-box">
       <legend>AI Try-On settings</legend>
-      <label className="checkbox"><input name="try_on_enabled" type="checkbox" defaultChecked={product ? (product.try_on_enabled ?? false) : true} /> Enable in AI Try-On Studio</label>
+      <label className="checkbox"><input name="try_on_enabled" type="checkbox" defaultChecked={product ? (product.try_on_enabled ?? false) : false} /> Show embedded AI Try-On on this product page</label>
       <div className="field-pair">
         <label>Garment slot
           <select name="try_on_slot" defaultValue={product?.try_on_slot ?? 'upper_body'}>

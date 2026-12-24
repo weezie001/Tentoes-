@@ -34,7 +34,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         <img src="/media/footprint.png" alt="" width="41" height="45" />
         <span>Ten Toes<span>Network Worldwide</span></span>
       </Link>
-      <nav aria-label="Main"><Link href="/shop">Collection</Link><Link href="/try-on">Try on</Link><Link href="/journal">Journal</Link><Link href="/about">About</Link></nav>
+      <nav aria-label="Main"><Link href="/shop">Collection</Link><Link href="/journal">Journal</Link><Link href="/about">About</Link></nav>
       <div className="store-tools"><CurrencyPicker /><BagLink /></div>
     </header>
     <main id="main" tabIndex={-1}>{children}</main>
@@ -43,7 +43,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         <Link href="/" aria-label="Ten Toes Network home"><img src="/media/logo.png" alt="Ten Toes Network" width="160" height="160" loading="lazy" /></Link>
         <p>Be strong. Believe in what you feel.</p>
       </div>
-      <nav aria-label="Explore"><h2>Explore</h2><Link href="/shop">Collection</Link><Link href="/try-on">AI Try-On</Link><Link href="/journal">Journal</Link><Link href="/about">About Tentoes</Link></nav>
+      <nav aria-label="Explore"><h2>Explore</h2><Link href="/shop">Collection</Link><Link href="/journal">Journal</Link><Link href="/about">About Tentoes</Link></nav>
       <nav aria-label="Help"><h2>Help</h2><Link href="/contact">Contact</Link><Link href="/shipping">Delivery and order help</Link><Link href="/privacy">Privacy</Link></nav>
       <nav aria-label="Follow"><h2>Follow</h2><a href={instagram}>Instagram</a><a href={waitlist}>Drop updates</a></nav>
       <p className="footer-credit">Ten Toes Network Worldwide</p>

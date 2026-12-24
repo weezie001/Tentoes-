@@ -350,7 +350,7 @@ export function Rack({ pieces, products, storeMode = 'rehearsal', compact = fals
                   <Link
                     className="button secondary block"
                     tabIndex={inspecting ? 0 : -1}
-                    href={'/try-on?piece=' + encodeURIComponent(piece.slug)}
+                    href={'/shop/' + encodeURIComponent(piece.slug) + '?tryon=1#try-on'}
                   >Try this piece on</Link>
                 )}
               </div>

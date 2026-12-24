@@ -6,38 +6,9 @@ import { LogoOpening } from '@/components/logo-opening';
 import { Rack } from '@/components/rack';
 import { archive, reel } from '@/lib/editorial';
 import { catalogue, storefrontMode } from '@/lib/catalogue';
-import type { Product } from '@/lib/types';
+import { selectRackProducts } from '@/lib/rack';
 import './campaign.css';
 import './homepage.css';
-
-const featuredRackSlugs = [
-  'dove-graphic-tee',
-  'footprint-graphic-tee',
-  'project-worldwide-white-shirt',
-  'tentoes-jersey-black',
-  'tentoes-colourblock-polo',
-  'meez-fest-graphic-tee',
-  'no-fair-play-tank',
-  'utility-tracksuit-grey',
-  'black-denim-cargo-shorts',
-  'tentoes-utility-jacket',
-  'tentoes-beanie-red',
-  'photo-graphic-tee'
-];
-
-function selectRackProducts(products: Product[]) {
-  const bySlug = new Map(products.map(product => [product.slug, product]));
-  const ordered: Product[] = [];
-  for (const slug of featuredRackSlugs) {
-    const match = bySlug.get(slug);
-    if (match) ordered.push(match);
-  }
-  for (const product of products) {
-    if (ordered.length >= 12) break;
-    if (!ordered.some(item => item.id === product.id)) ordered.push(product);
-  }
-  return ordered;
-}
 
 export default async function Home() {
   const [products, mode] = await Promise.all([catalogue(), storefrontMode()]);
