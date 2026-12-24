@@ -37,7 +37,7 @@ export default async function StaffSettings({ searchParams }: { searchParams: Pr
     </section>
     <section className="staff-box"><div className="spread"><h2>AI Try-On Studio</h2><Status value={tryOn.aiEnabled ? (tryOn.liveAi ? 'live' : 'rehearsal') : 'draft'} /></div>
       <p>Active provider: <strong>{tryOn.providerLabel}</strong>. Today&rsquo;s fresh renders: <strong>{metrics.todayJobs} / {tryOn.dailyLimit}</strong> ({metrics.cacheHits} instant cache hits, {metrics.bagConversions} bag adds).</p>
-      {!tryOn.liveAi && <p className="notice">Set <code>FASHN_API_KEY</code> or <code>FAL_KEY</code> in Worker secrets to switch from Studio Rehearsal to live AI cloth draping.</p>}
+      {!tryOn.liveAi && <p className="notice">Set <code>GEMINI_API_KEY</code> (recommended), <code>OPENAI_API_KEY</code>, <code>FASHN_API_KEY</code>, or <code>FAL_KEY</code> in Worker secrets to enable live size-aware AI image generation.</p>}
       <form action={saveTryOnSettings} className="form-sheet staff-form">
         <label className="checkbox"><input name="try_on_ai_enabled" type="checkbox" defaultChecked={tryOn.aiEnabled} /> Enable AI Try-On Studio</label>
         <label>Daily generation cap <small>Global limit for non-cached renders per UTC day</small><input name="try_on_daily_limit" type="number" min="0" max="100000" required defaultValue={tryOn.dailyLimit} /></label>

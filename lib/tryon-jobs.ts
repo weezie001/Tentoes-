@@ -1,14 +1,16 @@
 import 'server-only';
 import { createHash, createHmac, randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { secureEqual } from './auth';
 import { catalogue } from './catalogue';
 import { rows } from './db';
 import { reviewBucket, reviewStore } from './review-store';
 import { clientReview, localDemo, origin, runtime, setting } from './runtime';
-import { resolveTryOn } from './try-on';
+import { describeSizeFit, resolveTryOn } from './try-on';
 import { tryOnProvider } from './tryon-provider';
-import type { TryOnJobStatus, TryOnProviderId, TryOnSlot } from './types';
-import { InputError, text, uuid } from './validation';
+import { tryOnBuilds, type TryOnBuild, type TryOnJobStatus, type TryOnProviderId, type TryOnSlot } from './types';
+import { InputError, integer, text, uuid } from './validation';
 
 const JOB_TTL_MS = 24 * 60 * 60 * 1000;
 const MEDIA_SIGN_TTL_MS = 60 * 60 * 1000;
@@ -27,6 +29,10 @@ export type PublicTryOnJob = {
   status: TryOnJobStatus;
   productSlug: string;
   colour: string | null;
+  size: string | null;
+  heightCm: number | null;
+  build: TryOnBuild | null;
+  fitSummary: string;
   slot: TryOnSlot;
   provider: TryOnProviderId;
   liveAi: boolean;
@@ -52,6 +58,9 @@ type StoredJob = {
   product_id: string;
   product_slug: string;
   colour: string | null;
+  size: string | null;
+  height_cm: number | null;
+  body_build: TryOnBuild | null;
   slot: TryOnSlot;
   provider: TryOnProviderId;
   provider_job_id: string | null;
@@ -90,12 +99,56 @@ export function verifyTryOnMediaToken(mediaId: string, expRaw: string | null, to
 }
 
 function detectImageType(bytes: Buffer): string {
-  if (bytes.length > 4_000_000) throw new InputError('Photo must be under 4 MB.');
+  if (bytes.length > 6_000_000) throw new InputError('Photo must be under 6 MB.');
   if (bytes.length < 16) throw new InputError('Photo file is empty or unreadable.');
   if (bytes.subarray(0, 3).equals(Buffer.from([255, 216, 255]))) return 'image/jpeg';
   if (bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) return 'image/png';
   if (bytes.subarray(0, 4).toString() === 'RIFF' && bytes.subarray(8, 12).toString() === 'WEBP') return 'image/webp';
   throw new InputError('Upload a JPEG, PNG or WebP photo.');
+}
+
+async function loadAssetBytes(pathOrUrl: string): Promise<{ bytes: Uint8Array; contentType: string } | null> {
+  const { env, deployed } = runtime();
+  try {
+    // 1. Cloudflare static ASSETS binding for /media/... paths
+    if (pathOrUrl.startsWith('/') && env.ASSETS) {
+      const assetRes = await env.ASSETS.fetch(new Request(origin() + pathOrUrl));
+      if (assetRes.ok) {
+        const buf = Buffer.from(await assetRes.arrayBuffer());
+        return { bytes: new Uint8Array(buf), contentType: detectImageType(buf) };
+      }
+    }
+    // 2. Uploaded product media stored in R2/DB (/api/media/<uuid>)
+    if (pathOrUrl.startsWith('/api/media/')) {
+      const id = pathOrUrl.slice('/api/media/'.length);
+      if (env.PRODUCT_MEDIA) {
+        const obj = await env.PRODUCT_MEDIA.get(id);
+        if (obj) {
+          const buf = Buffer.from(await new Response(obj.body).arrayBuffer());
+          return { bytes: new Uint8Array(buf), contentType: detectImageType(buf) };
+        }
+      } else if (!deployed) {
+        const [row] = await rows<{ content_type: string; data: Buffer }>('SELECT content_type, data FROM local_media WHERE id = $1', [id]);
+        if (row) return { bytes: new Uint8Array(row.data), contentType: row.content_type };
+      }
+    }
+    // 3. Local filesystem public/ directory during local dev/rehearsal
+    if (pathOrUrl.startsWith('/') && !deployed) {
+      const safeRel = pathOrUrl.replace(/^\/+/, '');
+      if (!safeRel.includes('..')) {
+        const buf = await readFile(resolve(process.cwd(), 'public', safeRel));
+        return { bytes: new Uint8Array(buf), contentType: detectImageType(buf) };
+      }
+    }
+    // 4. Remote HTTPS URL fallback
+    const fullUrl = pathOrUrl.startsWith('http') ? pathOrUrl : origin() + pathOrUrl;
+    const res = await fetch(fullUrl, { cache: 'no-store' });
+    if (!res.ok) return null;
+    const buf = Buffer.from(await res.arrayBuffer());
+    return { bytes: new Uint8Array(buf), contentType: detectImageType(buf) };
+  } catch {
+    return null;
+  }
 }
 
 async function storeTempMedia(bytes: Uint8Array, contentType: string, expiresAt: Date): Promise<string> {
@@ -166,11 +219,22 @@ export async function serveTryOnMedia(mediaId: string, exp: string | null, token
 
 function toPublicJob(job: StoredJob): PublicTryOnJob {
   const expiresAt = job.expires_at instanceof Date ? job.expires_at.toISOString() : job.expires_at;
+  const fitSummary = describeSizeFit(
+    job.slot,
+    'regular',
+    job.size,
+    job.height_cm ?? 176,
+    job.body_build ?? 'regular'
+  ).summary;
   return {
     id: job.id,
     status: job.status,
     productSlug: job.product_slug,
     colour: job.colour,
+    size: job.size ?? null,
+    heightCm: job.height_cm ?? null,
+    build: job.body_build ?? null,
+    fitSummary,
     slot: job.slot,
     provider: job.provider,
     liveAi: job.provider !== 'rehearsal',
@@ -270,6 +334,13 @@ export async function createTryOnJob(form: FormData): Promise<PublicTryOnJob> {
   const slug = text(form.get('productSlug'), 'Product', 90);
   const colourRaw = form.get('colour');
   const colour = typeof colourRaw === 'string' && colourRaw.trim() ? text(colourRaw, 'Colour', 40) : null;
+  const sizeRaw = form.get('size');
+  const size = typeof sizeRaw === 'string' && sizeRaw.trim() ? text(sizeRaw, 'Size', 24).toUpperCase() : null;
+  const heightRaw = form.get('heightCm');
+  const heightCm = typeof heightRaw === 'string' && heightRaw.trim() ? integer(heightRaw, 'Height', 130, 220) : 176;
+  const buildRaw = String(form.get('build') ?? 'regular').trim().toLowerCase();
+  const build: TryOnBuild = (tryOnBuilds as readonly string[]).includes(buildRaw) ? (buildRaw as TryOnBuild) : 'regular';
+
   const products = await catalogue(slug);
   const product = products[0];
   if (!product) throw new InputError('Selected product was not found.', 404);
@@ -279,27 +350,41 @@ export async function createTryOnJob(form: FormData): Promise<PublicTryOnJob> {
     throw new InputError('This piece does not have a try-on fitting asset yet.', 422);
   }
 
+  const chosenSize = size ?? product.variants[0]?.size ?? 'M';
   const useSample = form.get('useSample') === '1' || form.get('useSample') === 'true';
   const file = form.get('photo');
+  const provider = tryOnProvider();
+
   let personHashBytes: Buffer;
+  let personBytes: Uint8Array;
+  let personContentType: string;
   let personDataUri: string;
 
   if (!useSample && file instanceof File && file.size > 0) {
-    const bytes = Buffer.from(await file.arrayBuffer());
-    const contentType = detectImageType(bytes);
-    personHashBytes = bytes;
-    personDataUri = `data:${contentType};base64,${bytes.toString('base64')}`;
+    const buf = Buffer.from(await file.arrayBuffer());
+    personContentType = detectImageType(buf);
+    personHashBytes = buf;
+    personBytes = new Uint8Array(buf);
+    personDataUri = `data:${personContentType};base64,${buf.toString('base64')}`;
   } else if (useSample) {
     personHashBytes = Buffer.from('tentoes-sample-portrait-v1');
     personDataUri = origin() + SAMPLE_PORTRAIT_PATH;
+    if (provider.live) {
+      const loaded = await loadAssetBytes(SAMPLE_PORTRAIT_PATH);
+      if (!loaded) throw new InputError('Sample portrait could not be loaded for AI generation.', 500);
+      personBytes = loaded.bytes;
+      personContentType = loaded.contentType;
+    } else {
+      personBytes = new Uint8Array(personHashBytes);
+      personContentType = 'image/webp';
+    }
   } else {
     throw new InputError('Upload a photo or select the Tentoes sample photo to begin.');
   }
 
-  const provider = tryOnProvider();
   const cacheKey = createHash('sha256')
     .update(personHashBytes)
-    .update(`|${product.id}|${colour ?? ''}|${resolved.slot}|${resolved.garmentUrl}|${provider.id}|${provider.modelVersion}`)
+    .update(`|${product.id}|${colour ?? ''}|${chosenSize}|${heightCm}|${build}|${resolved.slot}|${resolved.garmentUrl}|${provider.id}|${provider.modelVersion}`)
     .digest('hex');
 
   // 1. Check deduplication cache first (free & instant)
@@ -324,11 +409,11 @@ export async function createTryOnJob(form: FormData): Promise<PublicTryOnJob> {
       const now = new Date();
       const [recorded] = await rows<StoredJob>(`
         INSERT INTO try_on_jobs(
-          id, cache_key, product_id, product_slug, colour, slot, provider,
+          id, cache_key, product_id, product_slug, colour, size, height_cm, body_build, slot, provider,
           status, result_media_key, cache_hit, latency_ms, created_at, completed_at, expires_at
-        ) VALUES ($1,$2,$3,$4,$5,$6,$7,'ready',$8,true,0,$9,$9,$10)
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'ready',$11,true,0,$12,$12,$13)
         RETURNING *`, [
-        id, cacheKey, product.id, product.slug, colour, resolved.slot, provider.id,
+        id, cacheKey, product.id, product.slug, colour, chosenSize, heightCm, build, resolved.slot, provider.id,
         cached.result_media_key, now, cached.expires_at
       ]);
       return toPublicJob(recorded);
@@ -349,28 +434,42 @@ export async function createTryOnJob(form: FormData): Promise<PublicTryOnJob> {
     throw new InputError('AI Try-On daily capacity is currently paused by staff.', 503);
   }
 
-  // 3. Submit to provider adapter
+  // 3. Load garment binary when calling live multimodal models (Gemini / OpenAI)
   const garmentUrl = resolved.garmentUrl.startsWith('http') ? resolved.garmentUrl : origin() + resolved.garmentUrl;
+  const loadedGarment = provider.live ? await loadAssetBytes(resolved.garmentUrl) : null;
+
   const startedAt = Date.now();
   const submitted = await provider.submit({
     personDataUri,
+    personBytes,
+    personContentType,
     garmentUrl,
+    garmentBytes: loadedGarment?.bytes ?? null,
+    garmentContentType: loadedGarment?.contentType ?? null,
+    productName: product.name,
+    colour,
     slot: resolved.slot,
-    fit: resolved.fit
+    fit: resolved.fit,
+    size: chosenSize,
+    heightCm,
+    build
   });
 
   const id = randomUUID();
   const now = new Date();
   const expiresAt = new Date(Date.now() + JOB_TTL_MS);
-  let status: TryOnJobStatus = submitted.status;
+  const status: TryOnJobStatus = submitted.status;
   let resultMediaKey: string | null = null;
-  let errorMessage: string | null = submitted.status === 'failed' ? submitted.error : null;
+  const errorMessage: string | null = submitted.status === 'failed' ? submitted.error : null;
   let completedAt: Date | null = null;
   let latencyMs: number | null = null;
   const providerJobId = submitted.status !== 'failed' ? (submitted.providerJobId ?? null) : null;
 
   if (submitted.status === 'ready') {
-    if (submitted.outputUrl) {
+    if (submitted.outputBytes) {
+      const contentType = submitted.outputContentType || detectImageType(Buffer.from(submitted.outputBytes));
+      resultMediaKey = await storeTempMedia(submitted.outputBytes, contentType, expiresAt);
+    } else if (submitted.outputUrl) {
       resultMediaKey = await downloadProviderImage(submitted.outputUrl, expiresAt);
     }
     completedAt = new Date();
@@ -386,6 +485,9 @@ export async function createTryOnJob(form: FormData): Promise<PublicTryOnJob> {
     product_id: product.id,
     product_slug: product.slug,
     colour,
+    size: chosenSize,
+    height_cm: heightCm,
+    body_build: build,
     slot: resolved.slot,
     provider: provider.id,
     provider_job_id: providerJobId,
@@ -407,12 +509,13 @@ export async function createTryOnJob(form: FormData): Promise<PublicTryOnJob> {
 
   await rows(`
     INSERT INTO try_on_jobs(
-      id, cache_key, product_id, product_slug, colour, slot, provider, provider_job_id,
+      id, cache_key, product_id, product_slug, colour, size, height_cm, body_build, slot, provider, provider_job_id,
       status, result_media_key, error_message, cache_hit, latency_ms, created_at, completed_at, expires_at
-    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,false,$12,$13,$14,$15)`, [
+    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,false,$15,$16,$17,$18)`, [
     stored.id, stored.cache_key, stored.product_id, stored.product_slug, stored.colour,
-    stored.slot, stored.provider, stored.provider_job_id, stored.status, stored.result_media_key,
-    stored.error_message, stored.latency_ms, now, completedAt, expiresAt
+    stored.size, stored.height_cm, stored.body_build, stored.slot, stored.provider,
+    stored.provider_job_id, stored.status, stored.result_media_key, stored.error_message,
+    stored.latency_ms, now, completedAt, expiresAt
   ]);
 
   return toPublicJob(stored);
@@ -437,7 +540,12 @@ export async function getTryOnJob(rawId: string): Promise<PublicTryOnJob> {
 
       if (polled.status === 'ready') {
         const expiresAt = new Date(expiresMs);
-        const mediaKey = polled.outputUrl ? await downloadProviderImage(polled.outputUrl, expiresAt) : null;
+        let mediaKey: string | null = null;
+        if (polled.outputBytes) {
+          mediaKey = await storeTempMedia(polled.outputBytes, polled.outputContentType || 'image/png', expiresAt);
+        } else if (polled.outputUrl) {
+          mediaKey = await downloadProviderImage(polled.outputUrl, expiresAt);
+        }
         const completedAt = new Date();
         const latencyMs = Math.max(0, Date.now() - createdMs);
         const updated: StoredJob = {

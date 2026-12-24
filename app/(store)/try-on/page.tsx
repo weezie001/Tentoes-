@@ -24,8 +24,7 @@ export default async function TryOnPage({ searchParams }: Props) {
       <p className="mini">Ten Toes Network / {settings.liveAi ? 'Live AI Fitting' : 'Try-On Studio'}</p>
       <h1>TRY IT ON.</h1>
       <p className="lede">
-        Upload a front-facing photo, test Tentoes pieces individually or layered as a full outfit, check your size, and add straight to your bag.
-        Uploaded photos have EXIF metadata stripped and temporary previews expire automatically within 24 hours.
+        Choose a garment type and size, follow the silhouette guide to upload your photo, and let the AI swap only that piece in your chosen fit—leaving your face, pose, other clothes, and background untouched.
       </p>
     </header>
     <TryOnStudio

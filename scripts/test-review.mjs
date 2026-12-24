@@ -110,6 +110,9 @@ try {
   const validTryOn = new FormData();
   validTryOn.set('productSlug', 'dove-graphic-tee');
   validTryOn.set('colour', 'Black');
+  validTryOn.set('size', 'M');
+  validTryOn.set('heightCm', '176');
+  validTryOn.set('build', 'regular');
   validTryOn.set('useSample', '1');
   validTryOn.set('consent', '1');
   const createdRes = await fetch(base + '/api/try-on/jobs', { method: 'POST', headers: { origin: base }, body: validTryOn });
@@ -117,6 +120,7 @@ try {
   const createdBody = await createdRes.json();
   assert.equal(createdBody.job.status, 'ready');
   assert.equal(createdBody.job.productSlug, 'dove-graphic-tee');
+  assert.equal(createdBody.job.size, 'M');
   tryOnJobIds.push(createdBody.job.id);
 
   const polledRes = await get('/api/try-on/jobs/' + createdBody.job.id);
@@ -129,6 +133,22 @@ try {
   const cachedBody = await cachedRes.json();
   assert.equal(cachedBody.job.cacheHit, true);
   tryOnJobIds.push(cachedBody.job.id);
+
+  // Different size (XL) must bypass Size M cache and record Size XL
+  const xlTryOn = new FormData();
+  xlTryOn.set('productSlug', 'dove-graphic-tee');
+  xlTryOn.set('colour', 'Black');
+  xlTryOn.set('size', 'XL');
+  xlTryOn.set('heightCm', '176');
+  xlTryOn.set('build', 'regular');
+  xlTryOn.set('useSample', '1');
+  xlTryOn.set('consent', '1');
+  const xlRes = await fetch(base + '/api/try-on/jobs', { method: 'POST', headers: { origin: base }, body: xlTryOn });
+  assert.equal(xlRes.status, 201);
+  const xlBody = await xlRes.json();
+  assert.equal(xlBody.job.size, 'XL');
+  assert.equal(xlBody.job.cacheHit, false);
+  tryOnJobIds.push(xlBody.job.id);
 
   const convertRes = await fetch(base + '/api/try-on/jobs/' + createdBody.job.id, { method: 'POST', headers: { origin: base } });
   assert.equal(convertRes.status, 200);

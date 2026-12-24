@@ -4,6 +4,7 @@ import { getCloudflareContext } from '@opennextjs/cloudflare';
 type ObjectBody = { body: ReadableStream; httpMetadata?: { contentType?: string }; httpEtag: string };
 type Bindings = Record<string, unknown> & {
   HYPERDRIVE?: { connectionString: string };
+  ASSETS?: { fetch(input: Request | URL | string): Promise<Response> };
   PRODUCT_MEDIA?: {
     get(key: string): Promise<ObjectBody | null>;
     put(key: string, data: ArrayBuffer | Uint8Array, options: { httpMetadata: { contentType: string } }): Promise<unknown>;

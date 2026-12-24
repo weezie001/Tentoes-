@@ -1,10 +1,12 @@
 export type StoreMode = 'preview' | 'rehearsal' | 'test' | 'live';
 export const fulfillmentSteps = ['unfulfilled', 'processing', 'dispatched', 'delivered'] as const;
-export const tryOnSlots = ['upper_body', 'lower_body', 'full_body', 'headwear', 'accessory'] as const;
+export const tryOnSlots = ['upper_body', 'lower_body', 'full_body', 'headwear', 'footwear', 'accessory'] as const;
 export const tryOnFits = ['oversized', 'regular', 'boxy'] as const;
+export const tryOnBuilds = ['slim', 'regular', 'athletic', 'broad'] as const;
 export type TryOnSlot = typeof tryOnSlots[number];
 export type TryOnFit = typeof tryOnFits[number];
-export type TryOnProviderId = 'fashn' | 'fal' | 'rehearsal';
+export type TryOnBuild = typeof tryOnBuilds[number];
+export type TryOnProviderId = 'gemini' | 'openai' | 'fashn' | 'fal' | 'rehearsal';
 export type TryOnJobStatus = 'queued' | 'processing' | 'ready' | 'failed';
 
 export type Variant = {
