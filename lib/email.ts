@@ -4,7 +4,7 @@ import { getOrder, orderLink } from './orders';
 import { origin, runtime, setting } from './runtime';
 import { money } from './types';
 
-type Job = { id: string; kind: 'inquiry' | 'receipt'; source_id: string; attempts: number };
+type Job = { id: string; kind: 'inquiry' | 'receipt' | 'dispatch'; source_id: string; attempts: number };
 type Inquiry = { name: string; email: string; topic: string; message: string };
 
 export async function sendOutbox(sourceId?: string) {
@@ -32,6 +32,22 @@ export async function sendOutbox(sourceId?: string) {
             ...items.map(item => item.quantity + ' × ' + item.name + ' (' + item.colour + ' / ' + item.size + ')'),
             'Total paid: ' + money(order.total_kobo), 'Delivery: ' + order.estimated_delivery, '',
             'View your order: ' + origin() + orderLink(order.id)].join('\n')
+        });
+      } else if (job.kind === 'dispatch') {
+        const result = await getOrder(job.source_id);
+        if (!result || result.order.payment_status !== 'paid') continue;
+        const { order, items } = result;
+        await sender.send({
+          from, to: order.email, subject: 'Your Tentoes order ' + order.reference + ' has been dispatched',
+          text: [
+            'Your Ten Toes Network order is on the way.',
+            '',
+            ...items.map(item => item.quantity + ' × ' + item.name + ' (' + item.colour + ' / ' + item.size + ')'),
+            order.tracking ? 'Tracking reference: ' + order.tracking : '',
+            'Delivery area: ' + order.zone + ' (' + order.estimated_delivery + ')',
+            '',
+            'View your order: ' + origin() + orderLink(order.id)
+          ].filter(Boolean).join('\n')
         });
       } else {
         const to = setting('SUPPORT_TO');

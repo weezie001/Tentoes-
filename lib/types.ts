@@ -25,6 +25,9 @@ export type Product = {
   price_kobo: number;
   image_url: string;
   image_alt: string;
+  gallery_urls?: string[];
+  show_on_rack?: boolean;
+  rack_order?: number;
   try_on_enabled?: boolean;
   try_on_slot?: TryOnSlot | null;
   try_on_garment_url?: string | null;

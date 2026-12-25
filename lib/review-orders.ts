@@ -9,8 +9,10 @@ import { InputError } from './validation';
 type ReviewOrder = {
   requestHash: string;
   reference: string;
-  status: 'pending' | 'paid' | 'failed';
+  status: 'pending' | 'paid' | 'failed' | 'refunded';
   paidAt?: number;
+  refundReason?: string | null;
+  refundedAt?: number;
   fulfillment?: Order['fulfillment_status'];
   tracking?: string | null;
   expiresAt: number;
@@ -104,6 +106,8 @@ export async function reviewOrder(id: string) {
       subtotal_kobo: record.total - record.delivery.fee_kobo,
       fulfillment_status: record.fulfillment ?? 'unfulfilled',
       tracking: record.tracking ?? null,
+      refund_reason: record.refundReason ?? null,
+      refunded_at: record.refundedAt ? new Date(record.refundedAt) : null,
       created_at: new Date(record.expiresAt - holdTime),
       paid_at: record.paidAt ? new Date(record.paidAt) : null
     },
@@ -147,6 +151,22 @@ export async function fulfillReviewOrder(id: string, status: Order['fulfillment_
   if (next < current || next > current + 1) throw new InputError('Move through fulfillment one step at a time.');
   const onlyIf = new Headers({ 'If-Match': '"' + data.etag + '"' });
   if (!await reviewBucket().put(orderKey(id), JSON.stringify({ ...data.record, fulfillment: status, tracking }), { onlyIf })) {
+    throw new InputError('The order changed. Check its status and try again.', 409);
+  }
+}
+
+export async function cancelReviewOrder(id: string, reason: string) {
+  const data = await loadOrder(id);
+  if (!data) throw new InputError('Order not found.');
+  if (data.record.status === 'refunded') throw new InputError('This order is already refunded/cancelled.');
+  if (data.record.fulfillment === 'delivered') throw new InputError('Delivered orders cannot be cancelled here.');
+  const onlyIf = new Headers({ 'If-Match': '"' + data.etag + '"' });
+  if (!await reviewBucket().put(orderKey(id), JSON.stringify({
+    ...data.record,
+    status: 'refunded',
+    refundReason: reason,
+    refundedAt: Date.now()
+  }), { onlyIf })) {
     throw new InputError('The order changed. Check its status and try again.', 409);
   }
 }

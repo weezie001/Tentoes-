@@ -1,5 +1,6 @@
 import 'server-only';
 import reviewCatalogue from './review-catalogue.json';
+import { defaultRackSlugs } from './rack';
 import { runtime } from './runtime';
 import { defaultTryOnFit, defaultTryOnSlot } from './try-on';
 import type { DeliveryZone, Product, TryOnFit, TryOnSlot, Variant } from './types';
@@ -26,11 +27,21 @@ export function reviewBucket() {
   return bucket;
 }
 
+const defaultGalleries: Record<string, string[]> = {
+  'tentoes-fuck-tank': ['/media/products/TENTOES FUCK SLEEVELESS back.jpg'],
+  'meez-fest-graphic-tee': ['/media/products/meez fest piece 2 back.jpg'],
+  'tentoes-jersey-black': ['/media/products/Tentoes Jersey bb.jpg']
+};
+
 function normalizeProduct(product: ReviewProduct): ReviewProduct {
   const slot = product.try_on_slot ?? defaultTryOnSlot(product.collection);
   const fit = product.try_on_fit ?? defaultTryOnFit(product.collection);
+  const defaultRackIndex = defaultRackSlugs.indexOf(product.slug);
   return {
     ...product,
+    gallery_urls: Array.isArray(product.gallery_urls) ? product.gallery_urls : (defaultGalleries[product.slug] ?? []),
+    show_on_rack: typeof product.show_on_rack === 'boolean' ? product.show_on_rack : defaultRackIndex >= 0,
+    rack_order: typeof product.rack_order === 'number' ? product.rack_order : (defaultRackIndex >= 0 ? (defaultRackIndex + 1) * 10 : 100),
     try_on_enabled: product.try_on_enabled ?? slot !== 'accessory',
     try_on_slot: slot,
     try_on_garment_url: product.try_on_garment_url ?? null,

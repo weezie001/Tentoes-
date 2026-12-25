@@ -25,6 +25,7 @@ export default async function OrderStatus({ params, searchParams }: { params: Pr
     pending: ['Payment pending', 'Payment hasn’t been confirmed yet. Refresh this page after paying.'],
     failed: ['Payment unsuccessful', 'This order hasn’t been paid. Return to your bag to try again.'],
     review: ['Order under review', 'The Tentoes team needs to check this payment. Keep the order reference and contact us for help.'],
+    refunded: ['Order cancelled / refunded', 'This order has been cancelled or refunded by Ten Toes Network. Contact us if you have any questions.'],
     paid: ['Order confirmed', rehearsal ? 'Your test payment succeeded. This receipt is part of the Tentoes review.' : 'Your payment has been verified. Save this page to check delivery updates.']
   } as const;
   return <section className="section shell prose receipt">

@@ -1,6 +1,6 @@
 import type { Product } from './types';
 
-const featuredRackSlugs = [
+export const defaultRackSlugs = [
   'dove-graphic-tee',
   'footprint-graphic-tee',
   'project-worldwide-white-shirt',
@@ -16,9 +16,14 @@ const featuredRackSlugs = [
 ];
 
 export function selectRackProducts(products: Product[], limit = 12): Product[] {
+  const curated = products
+    .filter(product => product.show_on_rack)
+    .sort((a, b) => (a.rack_order ?? 100) - (b.rack_order ?? 100) || a.name.localeCompare(b.name));
+  if (curated.length > 0) return curated.slice(0, limit);
+
   const bySlug = new Map(products.map(product => [product.slug, product]));
   const ordered: Product[] = [];
-  for (const slug of featuredRackSlugs) {
+  for (const slug of defaultRackSlugs) {
     const match = bySlug.get(slug);
     if (match) ordered.push(match);
   }

@@ -19,7 +19,7 @@ export function dateTime(date: Date) {
 
 const labels: Record<string, string> = {
   preview: 'Collection preview', rehearsal: 'Test checkout open', demo: 'Rehearsal', test: 'Paystack test', live: 'Live',
-  paid: 'Paid', pending: 'Pending', failed: 'Failed', review: 'Review required',
+  paid: 'Paid', pending: 'Pending', failed: 'Failed', review: 'Review required', refunded: 'Refunded',
   unfulfilled: 'Awaiting fulfilment', processing: 'Processing', dispatched: 'Dispatched', delivered: 'Delivered',
   published: 'Published', draft: 'Draft'
 };
@@ -44,6 +44,11 @@ export function ProductForm({ product }: { product?: Omit<Product, 'variants'> &
     <label>Upload a photo <small>JPEG, PNG or WebP up to 4 MB</small><input name="photo" type="file" accept="image/jpeg,image/png,image/webp" /></label>
     <label>Or use a campaign image<select name="archive"><option value="">{product ? 'Keep current image' : 'Select an image'}</option>{archive.map(piece => <option value={piece.image} key={piece.id}>{piece.name}</option>)}</select></label>
     <label>Image description<input name="alt" required maxLength={180} defaultValue={product?.image_alt} placeholder="Describe the product for screen readers" /></label>
+    <fieldset className="staff-box">
+      <legend>Homepage &amp; Shop Rack</legend>
+      <label className="checkbox"><input name="show_on_rack" type="checkbox" defaultChecked={product?.show_on_rack ?? false} /> Feature on The Rack</label>
+      <label>Rack display order <small>Lower numbers appear first on the hanging rail (e.g. 10, 20, 30)</small><input name="rack_order" type="number" min="0" max="9999" defaultValue={product?.rack_order ?? 100} /></label>
+    </fieldset>
     <fieldset className="staff-box">
       <legend>AI Try-On settings</legend>
       <label className="checkbox"><input name="try_on_enabled" type="checkbox" defaultChecked={product ? (product.try_on_enabled ?? false) : false} /> Show embedded AI Try-On on this product page</label>

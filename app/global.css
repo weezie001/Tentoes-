@@ -268,7 +268,32 @@ th { font-size: .87rem; }
 td small { color: var(--muted); }
 .status-pill { display: inline-block; padding: .24rem .52rem; background: #f3eadd; font-weight: 700; font-size: .82rem; white-space: nowrap; }
 .status-paid,.status-published,.status-live,.status-delivered { background: #e3eddd; color: #204d27; }
-.status-review,.status-failed { background: #f7dfdc; color: #71232f; }
+.status-review,.status-failed,.status-refunded { background: #f7dfdc; color: #71232f; }
+.staff-toggle { min-height: 32px; padding: .22rem .58rem; background: #ede6da; color: #544e48; font-weight: 700; font-size: .78rem; white-space: nowrap; }
+.staff-toggle.is-on { background: #171615; color: #f5f1e8; }
+.staff-toggle:hover { opacity: .85; }
+.staff-status-btn { background: none; padding: 0; }
+.variant-row { display: flex; align-items: flex-end; gap: .6rem; }
+.variant-row .variant-form { flex: 1; }
+.variant-delete { padding-bottom: .68rem; }
+.staff-gallery-grid { display: flex; flex-wrap: wrap; gap: .8rem; margin: .8rem 0 1rem; }
+.staff-gallery-card { margin: 0; display: grid; gap: .35rem; justify-items: center; padding: .45rem; background: #f3ede2; }
+.staff-gallery-card img { width: 110px; height: 110px; object-fit: cover; }
+.staff-danger { border-left: 4px solid #a71d26; }
+.packing-slip-wrap { max-width: 48rem; }
+.packing-slip { background: #fff; color: #111; padding: 1.8rem; border: 1px solid #d7cfc2; }
+.packing-slip-head { border-bottom: 2px solid #111; padding-bottom: 1rem; margin-bottom: 1.2rem; }
+.packing-slip-head h1 { font-size: 2.6rem; margin: .25rem 0; }
+.packing-slip-head p { margin: 0; }
+.packing-slip-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
+.packing-slip-meta h3 { font-size: .85rem; text-transform: uppercase; letter-spacing: .08em; margin-bottom: .35rem; color: #555; }
+.packing-slip-totals { margin-top: 1rem; border-top: 2px solid #111; padding-top: .8rem; max-width: 22rem; margin-left: auto; }
+@media print {
+  .staff-nav, .no-print { display: none !important; }
+  .staff-app { display: block; background: #fff; }
+  .staff-main { padding: 0; }
+  .packing-slip { border: 0; padding: 0; }
+}
 .staff-form { background: transparent; border: 0; padding: .3rem 0 0; }
 .staff-form .button { justify-self: start; }
 .variant-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .7rem; padding: .68rem 0; }

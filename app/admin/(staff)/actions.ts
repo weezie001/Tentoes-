@@ -9,7 +9,7 @@ import { archive } from '@/lib/editorial';
 import { sendOutbox } from '@/lib/email';
 import { storePhoto } from '@/lib/media';
 import { type Order, reconcile } from '@/lib/orders';
-import { fulfillReviewOrder } from '@/lib/review-orders';
+import { cancelReviewOrder, fulfillReviewOrder } from '@/lib/review-orders';
 import { editReviewStore, type ReviewProduct } from '@/lib/review-store';
 import { clientReview, localDemo, origin, paymentMode } from '@/lib/runtime';
 import { fulfillmentSteps, tryOnFits, tryOnSlots, type TryOnFit, type TryOnSlot } from '@/lib/types';
@@ -57,6 +57,9 @@ export async function saveProduct(form: FormData) {
     const price = integer(form.get('price'), 'Price in naira', 1, 1000000) * 100;
     const alt = text(form.get('alt'), 'Image description', 180);
     const status = toggle(form, 'published') ? 'published' : 'draft';
+    const showOnRack = toggle(form, 'show_on_rack');
+    const rackOrderRaw = form.get('rack_order');
+    const rackOrder = typeof rackOrderRaw === 'string' && rackOrderRaw.trim() !== '' ? integer(rackOrderRaw, 'Rack order', 0, 9999) : 100;
     const tryOnEnabled = toggle(form, 'try_on_enabled');
     const rawSlot = String(form.get('try_on_slot') ?? 'upper_body');
     const tryOnSlot: TryOnSlot = (tryOnSlots as readonly string[]).includes(rawSlot) ? (rawSlot as TryOnSlot) : 'upper_body';
@@ -73,6 +76,9 @@ export async function saveProduct(form: FormData) {
         const product: ReviewProduct = {
           id, slug, name, description, collection, status, price_kobo: price, image_alt: alt,
           image_url: await productImage(form, existing?.image_url),
+          gallery_urls: existing?.gallery_urls ?? [],
+          show_on_rack: showOnRack,
+          rack_order: rackOrder,
           try_on_enabled: tryOnEnabled,
           try_on_slot: tryOnSlot,
           try_on_garment_url: uploadedTryOnPhoto ?? existing?.try_on_garment_url ?? null,
@@ -90,13 +96,119 @@ export async function saveProduct(form: FormData) {
     if (claimed) throw new InputError('This slug is already used.');
     const image = await productImage(form, existing?.image_url);
     const tryOnGarmentUrl = uploadedTryOnPhoto ?? existing?.try_on_garment_url ?? null;
-    await rows(`INSERT INTO products(id, slug, name, description, collection, price_kobo, image_url, image_alt, status, try_on_enabled, try_on_slot, try_on_garment_url, try_on_fit)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) ON CONFLICT(id) DO UPDATE SET
+    await rows(`INSERT INTO products(id, slug, name, description, collection, price_kobo, image_url, image_alt, status, show_on_rack, rack_order, try_on_enabled, try_on_slot, try_on_garment_url, try_on_fit)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) ON CONFLICT(id) DO UPDATE SET
       slug = EXCLUDED.slug, name = EXCLUDED.name, description = EXCLUDED.description, collection = EXCLUDED.collection,
       price_kobo = EXCLUDED.price_kobo, image_url = EXCLUDED.image_url, image_alt = EXCLUDED.image_alt,
-      status = EXCLUDED.status, try_on_enabled = EXCLUDED.try_on_enabled, try_on_slot = EXCLUDED.try_on_slot,
+      status = EXCLUDED.status, show_on_rack = EXCLUDED.show_on_rack, rack_order = EXCLUDED.rack_order,
+      try_on_enabled = EXCLUDED.try_on_enabled, try_on_slot = EXCLUDED.try_on_slot,
       try_on_garment_url = EXCLUDED.try_on_garment_url, try_on_fit = EXCLUDED.try_on_fit, updated_at = now()`,
-      [id, slug, name, description, collection, price, image, alt, status, tryOnEnabled, tryOnSlot, tryOnGarmentUrl, tryOnFit]);
+      [id, slug, name, description, collection, price, image, alt, status, showOnRack, rackOrder, tryOnEnabled, tryOnSlot, tryOnGarmentUrl, tryOnFit]);
+  });
+}
+
+export async function toggleProductFlag(form: FormData) {
+  const id = uuid(form.get('id'), 'Product');
+  const field = text(form.get('field'), 'Field', 24);
+  const value = form.get('value') === 'true';
+  await record('/admin/products', async () => {
+    if (!['try_on_enabled', 'show_on_rack', 'published'].includes(field)) throw new InputError('Invalid product field.');
+    if (clientReview()) {
+      await editReviewStore(store => {
+        const product = store.products.find(p => p.id === id);
+        if (!product) throw new InputError('Product not found.');
+        if (field === 'try_on_enabled') product.try_on_enabled = value;
+        else if (field === 'show_on_rack') product.show_on_rack = value;
+        else product.status = value ? 'published' : 'draft';
+      });
+      return;
+    }
+    if (field === 'try_on_enabled') await rows('UPDATE products SET try_on_enabled = $2, updated_at = now() WHERE id = $1', [id, value]);
+    else if (field === 'show_on_rack') await rows('UPDATE products SET show_on_rack = $2, updated_at = now() WHERE id = $1', [id, value]);
+    else await rows('UPDATE products SET status = $2, updated_at = now() WHERE id = $1', [id, value ? 'published' : 'draft']);
+  });
+}
+
+export async function addGalleryPhoto(form: FormData) {
+  const id = uuid(form.get('id'), 'Product');
+  await record('/admin/products/' + id, async () => {
+    const photo = form.get('gallery_photo');
+    if (!(photo instanceof File) || photo.size === 0) throw new InputError('Choose a JPEG, PNG or WebP image to add.');
+    const url = await storePhoto(photo);
+    if (clientReview()) {
+      await editReviewStore(store => {
+        const product = store.products.find(p => p.id === id);
+        if (!product) throw new InputError('Product not found.');
+        const current = product.gallery_urls ?? [];
+        if (current.length >= 8) throw new InputError('A product can have up to 8 extra gallery photos.');
+        product.gallery_urls = [...current, url];
+      });
+      return;
+    }
+    const [existing] = await rows<{ gallery_urls: string[] }>('SELECT gallery_urls FROM products WHERE id = $1', [id]);
+    if (!existing) throw new InputError('Product not found.');
+    if ((existing.gallery_urls?.length ?? 0) >= 8) throw new InputError('A product can have up to 8 extra gallery photos.');
+    await rows('UPDATE products SET gallery_urls = array_append(gallery_urls, $2), updated_at = now() WHERE id = $1', [id, url]);
+  });
+}
+
+export async function removeGalleryPhoto(form: FormData) {
+  const id = uuid(form.get('id'), 'Product');
+  const url = text(form.get('url'), 'Photo', 300);
+  await record('/admin/products/' + id, async () => {
+    if (clientReview()) {
+      await editReviewStore(store => {
+        const product = store.products.find(p => p.id === id);
+        if (!product) throw new InputError('Product not found.');
+        product.gallery_urls = (product.gallery_urls ?? []).filter(item => item !== url);
+      });
+      return;
+    }
+    await rows('UPDATE products SET gallery_urls = array_remove(gallery_urls, $2), updated_at = now() WHERE id = $1', [id, url]);
+  });
+}
+
+export async function deleteProduct(form: FormData) {
+  const id = uuid(form.get('id'), 'Product');
+  await record('/admin/products', async () => {
+    if (clientReview()) {
+      await editReviewStore(store => {
+        const index = store.products.findIndex(p => p.id === id);
+        if (index < 0) throw new InputError('Product not found.');
+        store.products.splice(index, 1);
+      });
+      return;
+    }
+    await transaction(async client => {
+      const [used] = (await client.query<{ count: number }>(
+        'SELECT COUNT(*)::integer AS count FROM order_items oi JOIN variants v ON v.id = oi.variant_id WHERE v.product_id = $1',
+        [id]
+      )).rows;
+      if (used.count > 0) throw new InputError('This product has past orders and cannot be deleted. Set it to Draft instead.');
+      await client.query('DELETE FROM variants WHERE product_id = $1', [id]);
+      const deleted = await client.query('DELETE FROM products WHERE id = $1 RETURNING id', [id]);
+      if (!deleted.rowCount) throw new InputError('Product not found.');
+    });
+  });
+}
+
+export async function deleteVariant(form: FormData) {
+  const product = uuid(form.get('product'), 'Product');
+  const id = uuid(form.get('id'), 'Variant');
+  await record('/admin/products/' + product, async () => {
+    if (clientReview()) {
+      await editReviewStore(store => {
+        const item = store.products.find(p => p.id === product);
+        if (!item) throw new InputError('Product not found.');
+        item.variants = item.variants.filter(v => v.id !== id);
+      });
+      return;
+    }
+    await transaction(async client => {
+      const [used] = (await client.query<{ count: number }>('SELECT COUNT(*)::integer AS count FROM order_items WHERE variant_id = $1', [id])).rows;
+      if (used.count > 0) throw new InputError('This size/colour is linked to an order. Uncheck Active instead of deleting it.');
+      await client.query('DELETE FROM variants WHERE id = $1 AND product_id = $2', [id, product]);
+    });
   });
 }
 
@@ -225,6 +337,34 @@ export async function saveFulfillment(form: FormData) {
       const current = steps.indexOf(order.fulfillment_status);
       if (steps.indexOf(status) < current || steps.indexOf(status) > current + 1) throw new InputError('Move through fulfillment one step at a time.');
       await client.query('UPDATE orders SET fulfillment_status = $2, tracking = $3 WHERE id = $1', [id, status, tracking || null]);
+      if (status === 'dispatched') {
+        await client.query(`INSERT INTO email_outbox(id, kind, source_id)
+          VALUES (gen_random_uuid(), 'dispatch', $1) ON CONFLICT (kind, source_id) DO NOTHING`, [id]);
+      }
+    });
+    if (status === 'dispatched') await sendOutbox(id);
+  });
+}
+
+export async function cancelOrder(form: FormData) {
+  const id = uuid(form.get('id'), 'Order');
+  const reason = text(form.get('reason'), 'Cancellation reason', 240, 2);
+  await record('/admin/orders/' + id, async () => {
+    if (clientReview()) return cancelReviewOrder(id, reason);
+    await transaction(async client => {
+      const [order] = (await client.query<Order>('SELECT * FROM orders WHERE id = $1 FOR UPDATE', [id])).rows;
+      if (!order) throw new InputError('Order not found.');
+      if (order.payment_status === 'refunded') throw new InputError('This order is already cancelled/refunded.');
+      if (order.fulfillment_status === 'delivered') throw new InputError('Delivered orders cannot be cancelled here.');
+      if (order.payment_status === 'paid') {
+        await client.query(`
+          UPDATE variants v SET stock = v.stock + oi.quantity
+          FROM order_items oi WHERE oi.order_id = $1 AND v.id = oi.variant_id`, [id]);
+      }
+      await client.query(
+        "UPDATE orders SET payment_status = 'refunded', refund_reason = $2, refunded_at = now(), payment_note = $3 WHERE id = $1",
+        [id, reason, 'Refunded/cancelled by staff: ' + reason]
+      );
     });
   });
 }

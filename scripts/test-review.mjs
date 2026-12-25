@@ -50,6 +50,7 @@ for (const path of ['/shop','/shop/dove-graphic-tee','/journal','/journal/the-re
 await get('/try-on', 307);
 await get('/try-on?piece=dove-graphic-tee', 307);
 await get('/admin', 307);
+await get('/api/admin/orders/export', 401);
 await get('/shop/unknown-product', 404);
 for (let i = 0; i < 10; i++) await get('/media/reel-piece-' + i + '.webp');
 

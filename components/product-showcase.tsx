@@ -141,6 +141,12 @@ export function ProductShowcase({ product, mode, aiEnabled, liveAi, providerLabe
   const activeVariant = colourVariants.find(v => v.size === activeSize) ?? null;
 
   const [view, setView] = useState<'product' | 'tryon'>(canTryOn && initialTryOn ? 'tryon' : 'product');
+  const gallery = useMemo(() => {
+    const list = [product.image_url, ...(product.gallery_urls ?? [])].filter(Boolean);
+    return Array.from(new Set(list));
+  }, [product.image_url, product.gallery_urls]);
+  const [activePhotoIndex, setActivePhotoIndex] = useState(0);
+  const currentProductImage = gallery[activePhotoIndex] ?? product.image_url;
   const [heightCm, setHeightCm] = useState(176);
   const [build, setBuild] = useState<TryOnBuild>('regular');
   const [fitPref, setFitPref] = useState<SizePreference>('relaxed');
@@ -428,8 +434,25 @@ export function ProductShowcase({ product, mode, aiEnabled, liveAi, providerLabe
       {view === 'product' || !canTryOn ? (
         <>
           <div className="product-art">
-            <img src={product.image_url} alt={product.image_alt} width="550" height="550" fetchPriority="high" />
+            <img src={currentProductImage} alt={product.image_alt} width="550" height="550" fetchPriority="high" />
           </div>
+
+          {gallery.length > 1 && (
+            <div className="product-gallery-strip" role="group" aria-label="Product angles">
+              {gallery.map((src, idx) => (
+                <button
+                  type="button"
+                  key={src}
+                  className="product-gallery-thumb"
+                  aria-pressed={activePhotoIndex === idx}
+                  aria-label={`View photo ${idx + 1} of ${gallery.length}`}
+                  onClick={() => setActivePhotoIndex(idx)}
+                >
+                  <img src={src} alt="" width="88" height="88" loading="lazy" />
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* Visible embedded Try-On display dock directly under the selected garment (only when owner enabled) */}
           {canTryOn && (

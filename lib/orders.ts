@@ -15,10 +15,12 @@ export type Order = {
   request_hash: string;
   reference: string;
   payment_mode: 'demo' | 'test' | 'live';
-  payment_status: 'pending' | 'paid' | 'failed' | 'review';
+  payment_status: 'pending' | 'paid' | 'failed' | 'review' | 'refunded';
   fulfillment_status: 'unfulfilled' | 'processing' | 'dispatched' | 'delivered';
   payment_url: string | null;
   payment_note: string | null;
+  refund_reason?: string | null;
+  refunded_at?: Date | null;
   estimated_delivery: string;
   name: string;
   email: string;
