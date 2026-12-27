@@ -210,12 +210,13 @@ html:has(.storefront) {
 .try-on-upload-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; margin-bottom: .45rem; }
 .try-on-upload-row .try-on-upload { margin-bottom: 0; }
 .try-on-photo-links { display: flex; flex-wrap: wrap; gap: .45rem 1rem; margin: 0 0 .9rem; }
-.try-on-after-layer { position: absolute; inset: 0; z-index: 2; overflow: hidden; }
+.try-on-stage[data-holdable=true] { cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: pan-y; }
+.try-on-after-layer { position: absolute; inset: 0; z-index: 2; overflow: hidden; opacity: 1; transition: opacity 150ms ease; }
+.try-on-after-layer[data-holding=true] { opacity: 0; }
 .try-on-ai-result { filter: none; }
-.try-on-divider { position: absolute; top: 0; bottom: 0; z-index: 4; width: 2px; background: #fff; box-shadow: 0 0 12px #000c; pointer-events: none; }
-.try-on-divider span { position: absolute; top: .75rem; padding: .22rem .42rem; background: #101010cc; color: #fff; font: 700 .6rem/1 var(--mono); letter-spacing: .1em; }
-.try-on-divider span:first-child { right: .45rem; }
-.try-on-divider span:last-child { left: .45rem; }
+.try-on-hold-badge { position: absolute; top: .85rem; right: .85rem; z-index: 4; padding: .34rem .6rem; background: #101010cc; border: 1px solid #ffffff38; color: #f5f5f5; font: 700 .64rem/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; pointer-events: none; backdrop-filter: blur(6px); transition: background 150ms ease, color 150ms ease; }
+.try-on-hold-badge[data-holding=true] { background: #fff; color: #101010; border-color: #fff; }
+.try-on-hold-btn { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .try-on-outfit-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .55rem; margin-bottom: .75rem; padding: .5rem .65rem; background: #171717; border: 1px solid #2e2e2e; }
 .try-on-pill { padding: .24rem .5rem; background: #292929; color: #efefef; font: 600 .72rem/1.2 var(--mono); }
 .try-on-compare-slider { margin-top: .75rem; padding: .6rem .75rem; background: #181818; border: 1px solid #303030; }

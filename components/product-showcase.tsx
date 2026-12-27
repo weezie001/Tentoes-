@@ -164,8 +164,7 @@ export function ProductShowcase({ product, mode, aiEnabled, liveAi, providerLabe
   const [tryOnStatus, setTryOnStatus] = useState(
     `Follow the ${resolved.guide.title.toLowerCase()} silhouette to try Size ${activeSize}.`
   );
-  const [compareOpen, setCompareOpen] = useState(false);
-  const [compareSplit, setCompareSplit] = useState(50);
+  const [holdingOriginal, setHoldingOriginal] = useState(false);
   const [savedSizes, setSavedSizes] = useState<SavedSizeLook[]>([]);
 
   const [bagMessage, setBagMessage] = useState('');
@@ -191,7 +190,7 @@ export function ProductShowcase({ product, mode, aiEnabled, liveAi, providerLabe
     setSelectedSize(size);
     setBagMessage('');
     setBagAdded(false);
-    setCompareOpen(false);
+    setHoldingOriginal(false);
     if (job && job.size !== size) {
       setJob(null);
       setTryOnStatus(`Switched to Size ${size}. Generate again to preview Size ${size} on your photo.`);
@@ -222,7 +221,7 @@ export function ProductShowcase({ product, mode, aiEnabled, liveAi, providerLabe
       setShowGuideOverlay(false);
       setConsent(false);
       setJob(null);
-      setCompareOpen(false);
+      setHoldingOriginal(false);
       setTryOnStatus(`Photo ready and EXIF stripped. Tick privacy consent to generate Size ${activeSize}.`);
     } catch {
       setTryOnStatus('Could not read that image. Try a standard JPEG, PNG, or WebP photo.');
@@ -242,7 +241,7 @@ export function ProductShowcase({ product, mode, aiEnabled, liveAi, providerLabe
     setShowGuideOverlay(false);
     setConsent(true);
     setJob(null);
-    setCompareOpen(false);
+    setHoldingOriginal(false);
     setTryOnStatus(`Sample photo loaded. Click Generate Size ${activeSize} Try-On to preview.`);
   }
 
@@ -255,7 +254,7 @@ export function ProductShowcase({ product, mode, aiEnabled, liveAi, providerLabe
     setPhotoCheck(null);
     setShowGuideOverlay(true);
     setJob(null);
-    setCompareOpen(false);
+    setHoldingOriginal(false);
     setTryOnStatus(`Photo cleared. Follow the ${resolved.guide.title.toLowerCase()} silhouette.`);
   }
 
@@ -491,10 +490,19 @@ export function ProductShowcase({ product, mode, aiEnabled, liveAi, providerLabe
             </span>
           </div>
 
-          <div className="try-on-stage" data-processing={processing}>
+          <div
+            className="try-on-stage"
+            data-processing={processing}
+            data-holdable={Boolean(liveResultUrl)}
+            onPointerDown={liveResultUrl ? () => setHoldingOriginal(true) : undefined}
+            onPointerUp={liveResultUrl ? () => setHoldingOriginal(false) : undefined}
+            onPointerLeave={liveResultUrl ? () => setHoldingOriginal(false) : undefined}
+            onPointerCancel={liveResultUrl ? () => setHoldingOriginal(false) : undefined}
+            onContextMenu={liveResultUrl ? event => event.preventDefault() : undefined}
+          >
             {photo ? (
               <>
-                <img className="try-on-person" src={photo} alt={photoLabel} />
+                <img className="try-on-person" src={photo} alt={photoLabel} draggable={false} />
                 {showGuideOverlay && !liveResultUrl && <TryOnSilhouette guide={resolved.guide} overlay />}
               </>
             ) : (
@@ -502,14 +510,14 @@ export function ProductShowcase({ product, mode, aiEnabled, liveAi, providerLabe
             )}
 
             {liveResultUrl && (
-              <div className="try-on-after-layer" style={compareOpen ? { clipPath: `inset(0 0 0 ${compareSplit}%)` } : undefined}>
-                <img className="try-on-person try-on-ai-result" src={liveResultUrl} alt={`AI try-on wearing ${product.name} in Size ${activeSize}`} />
+              <div className="try-on-after-layer" data-holding={holdingOriginal}>
+                <img className="try-on-person try-on-ai-result" src={liveResultUrl} alt={`AI try-on wearing ${product.name} in Size ${activeSize}`} draggable={false} />
               </div>
             )}
 
-            {compareOpen && liveResultUrl && (
-              <div className="try-on-divider" style={{ left: `${compareSplit}%` }} aria-hidden="true">
-                <span>ORIGINAL</span><span>SIZE {activeSize}</span>
+            {liveResultUrl && (
+              <div className="try-on-hold-badge" data-holding={holdingOriginal} aria-hidden="true">
+                {holdingOriginal ? 'ORIGINAL (BEFORE)' : 'HOLD PHOTO FOR BEFORE'}
               </div>
             )}
 
@@ -523,7 +531,7 @@ export function ProductShowcase({ product, mode, aiEnabled, liveAi, providerLabe
             )}
 
             <div className="try-on-stage-label">
-              <span>{processing ? 'REPLACING APPAREL ONLY' : liveResultUrl ? `SIZE ${activeSize} / AI GENERATED` : resolved.guide.shortLabel.toUpperCase()}</span>
+              <span>{processing ? 'REPLACING APPAREL ONLY' : liveResultUrl ? (holdingOriginal ? 'ORIGINAL PHOTO' : `SIZE ${activeSize} / AI GENERATED`) : resolved.guide.shortLabel.toUpperCase()}</span>
               <strong>{product.name} · {activeSize}</strong>
             </div>
           </div>
@@ -575,20 +583,23 @@ export function ProductShowcase({ product, mode, aiEnabled, liveAi, providerLabe
 
           <p className="try-on-status-copy" role="status" aria-live="polite">{tryOnStatus}</p>
 
-          {compareOpen && liveResultUrl && (
-            <div className="try-on-compare-slider">
-              <label>Original vs. Size {activeSize} ({compareSplit}%)
-                <input type="range" min="5" max="95" step="1" value={compareSplit} onChange={e => setCompareSplit(Number(e.target.value))} />
-              </label>
-            </div>
-          )}
-
           <div className="button-row try-on-actions">
             <button type="button" className="button light" onClick={generateTryOn} disabled={processing || !photo}>
               {processing ? `Generating Size ${activeSize}…` : liveResultUrl ? `Regenerate Size ${activeSize}` : `Generate Size ${activeSize} Try-On`}
             </button>
-            <button type="button" className="button secondary" onClick={() => setCompareOpen(v => !v)} disabled={!liveResultUrl}>
-              {compareOpen ? 'Hide compare' : 'Before / After'}
+            <button
+              type="button"
+              className="button secondary try-on-hold-btn"
+              disabled={!liveResultUrl}
+              onPointerDown={() => setHoldingOriginal(true)}
+              onPointerUp={() => setHoldingOriginal(false)}
+              onPointerLeave={() => setHoldingOriginal(false)}
+              onPointerCancel={() => setHoldingOriginal(false)}
+              onKeyDown={e => { if (e.key === ' ' || e.key === 'Enter') setHoldingOriginal(true); }}
+              onKeyUp={() => setHoldingOriginal(false)}
+              onBlur={() => setHoldingOriginal(false)}
+            >
+              {holdingOriginal ? 'Showing original…' : 'Hold for before'}
             </button>
             {liveResultUrl && <button type="button" className="button secondary" onClick={downloadLookCard}>Download card</button>}
           </div>
