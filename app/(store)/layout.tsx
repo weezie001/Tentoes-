@@ -7,19 +7,69 @@ import { CurrencyPicker, StoreCurrency } from '@/components/store-currency';
 import { TypePreview } from '@/components/type-preview';
 import { instagram, waitlist } from '@/lib/editorial';
 import { storefrontCurrency } from '@/lib/exchange-rates';
-import { hostedRehearsal, localDemo, setting } from '@/lib/runtime';
+import { hostedRehearsal, localDemo, publicIndexable, siteOrigin } from '@/lib/runtime';
 import './storefront.css';
 
 export const dynamic = 'force-dynamic';
 export function generateMetadata(): Metadata {
-  return { robots: setting('TENTOES_ENV') === 'production' ? { index: true, follow: true } : { index: false, follow: false } };
+  const base = siteOrigin();
+  const indexable = publicIndexable();
+  const description = 'Ten Toes Network Worldwide (Republique Du Tentoes) — Nigerian streetwear, apparel, interactive rack, AI Try-On, and creative community from Abuja and Lagos.';
+  return {
+    metadataBase: new URL(base),
+    title: { default: 'Ten Toes Network Worldwide — Streetwear & Creative Network', template: '%s | Ten Toes Network' },
+    description,
+    keywords: ['Ten Toes Network', 'Tentoes Network Worldwide', 'Tentoes Network Africa', 'Republique Du Tentoes', 'Nigerian streetwear', 'Abuja streetwear', 'Project Worldwide'],
+    alternates: { canonical: '/' },
+    openGraph: {
+      type: 'website',
+      url: base,
+      siteName: 'Ten Toes Network Worldwide',
+      title: 'Ten Toes Network Worldwide',
+      description,
+      images: [{ url: '/media/campaign/opening-portrait.jpg', width: 1200, height: 1500, alt: 'Ten Toes Network Worldwide' }]
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: 'Ten Toes Network Worldwide',
+      description,
+      images: ['/media/campaign/opening-portrait.jpg']
+    },
+    robots: indexable ? { index: true, follow: true } : { index: false, follow: false }
+  };
 }
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
   const demo = localDemo();
   const rehearsal = hostedRehearsal();
   const display = await storefrontCurrency();
+  const base = siteOrigin();
+  const orgJsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Organization',
+        name: 'Ten Toes Network Worldwide',
+        alternateName: ['Tentoes Network Africa', 'Republique Du Tentoes', '10 Toes Network'],
+        url: base,
+        logo: base + '/media/logo.png',
+        sameAs: [instagram],
+        areaServed: 'NG',
+        address: {
+          '@type': 'PostalAddress',
+          addressLocality: 'Abuja',
+          addressCountry: 'NG'
+        }
+      },
+      {
+        '@type': 'WebSite',
+        name: 'Ten Toes Network Worldwide',
+        url: base
+      }
+    ]
+  };
   return <StoreCurrency display={display}><div className="storefront">
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }} />
     <a className="skip-link" href="#main">Skip to content</a>
     {demo && <div className="rehearsal-banner">
       <span>Local store rehearsal · sample prices and stock · no charges</span>

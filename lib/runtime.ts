@@ -66,3 +66,21 @@ export function origin() {
   if (url.origin !== value || (runtime().deployed && url.protocol !== 'https:')) throw new Error('APP_ORIGIN must be an origin without a trailing slash');
   return url.origin;
 }
+
+export function siteOrigin() {
+  try {
+    return origin();
+  } catch {
+    return 'https://tentoesnetwork.com';
+  }
+}
+
+export function publicIndexable() {
+  if (setting('TENTOES_ENV') === 'production' || setting('ALLOW_INDEXING') === '1') return true;
+  try {
+    const host = new URL(origin()).hostname.toLowerCase();
+    return host === 'tentoesnetwork.com' || host === 'www.tentoesnetwork.com';
+  } catch {
+    return false;
+  }
+}
