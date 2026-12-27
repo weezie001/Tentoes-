@@ -159,8 +159,14 @@ function geminiAdapter(apiKey: string): TryOnProviderAdapter {
   };
 }
 
+function extForType(contentType: string) {
+  if (contentType === 'image/png') return 'png';
+  if (contentType === 'image/webp') return 'webp';
+  return 'jpg';
+}
+
 function openaiAdapter(apiKey: string): TryOnProviderAdapter {
-  const model = setting('OPENAI_TRYON_MODEL') || 'gpt-image-1';
+  const model = setting('OPENAI_TRYON_MODEL') || 'gpt-image-2';
   const modelVersion = setting('TRYON_MODEL_VERSION') || model;
   return {
     id: 'openai',
@@ -177,8 +183,16 @@ function openaiAdapter(apiKey: string): TryOnProviderAdapter {
       form.set('prompt', prompt);
       form.set('quality', 'medium');
       form.set('size', input.slot === 'headwear' || input.slot === 'footwear' ? '1024x1024' : '1024x1536');
-      form.append('image[]', new Blob([new Uint8Array(input.personBytes)], { type: input.personContentType }), 'person.jpg');
-      form.append('image[]', new Blob([new Uint8Array(input.garmentBytes)], { type: input.garmentContentType }), 'garment.jpg');
+      form.append(
+        'image[]',
+        new Blob([new Uint8Array(input.personBytes)], { type: input.personContentType }),
+        'person.' + extForType(input.personContentType)
+      );
+      form.append(
+        'image[]',
+        new Blob([new Uint8Array(input.garmentBytes)], { type: input.garmentContentType }),
+        'garment.' + extForType(input.garmentContentType)
+      );
 
       const response = await fetch('https://api.openai.com/v1/images/edits', {
         method: 'POST',
