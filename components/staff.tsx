@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { archive } from '@/lib/editorial';
-import { tryOnSlotLabel } from '@/lib/try-on';
-import { tryOnFits, tryOnSlots, type Product } from '@/lib/types';
+import { tryOnFabricLabel, tryOnSlotLabel } from '@/lib/try-on';
+import { tryOnFabrics, tryOnFits, tryOnSlots, type Product } from '@/lib/types';
 import { saveProduct } from '@/app/admin/(staff)/actions';
 
 export function StaffHeading({ title, note, children }: { title: string; note?: string; children?: React.ReactNode }) {
@@ -64,6 +64,12 @@ export function ProductForm({ product }: { product?: Omit<Product, 'variants'> &
           </select>
         </label>
       </div>
+      <label>Fabric / material depth
+        <select name="try_on_fabric" defaultValue={product?.try_on_fabric ?? ''}>
+          <option value="">Auto-detect from product description</option>
+          {tryOnFabrics.map(fabric => <option key={fabric} value={fabric}>{tryOnFabricLabel(fabric)}</option>)}
+        </select>
+      </label>
       {product?.try_on_garment_url && <p><small>Dedicated try-on asset: {product.try_on_garment_url}</small></p>}
       <label>Optional flat-lay / cutout photo <small>Leave blank to use main product image</small><input name="try_on_photo" type="file" accept="image/jpeg,image/png,image/webp" /></label>
     </fieldset>

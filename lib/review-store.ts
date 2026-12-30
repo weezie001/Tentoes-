@@ -2,7 +2,7 @@ import 'server-only';
 import reviewCatalogue from './review-catalogue.json';
 import { defaultRackSlugs } from './rack';
 import { runtime } from './runtime';
-import { defaultTryOnFit, defaultTryOnSlot } from './try-on';
+import { defaultTryOnFabric, defaultTryOnFit, defaultTryOnSlot } from './try-on';
 import type { DeliveryZone, Product, TryOnFit, TryOnSlot, Variant } from './types';
 import { InputError } from './validation';
 
@@ -17,6 +17,10 @@ export type ReviewStore = {
   checkoutOpen: boolean;
   tryOnAiEnabled?: boolean;
   tryOnDailyLimit?: number;
+  tryOnVisitorLimit?: number;
+  tryOnBudgetCents?: number;
+  tryOnCostCents?: number;
+  tryOnSpentCents?: number;
 };
 
 const key = 'settings/store.json';
@@ -45,7 +49,8 @@ function normalizeProduct(product: ReviewProduct): ReviewProduct {
     try_on_enabled: product.try_on_enabled ?? slot !== 'accessory',
     try_on_slot: slot,
     try_on_garment_url: product.try_on_garment_url ?? null,
-    try_on_fit: fit
+    try_on_fit: fit,
+    try_on_fabric: product.try_on_fabric ?? defaultTryOnFabric(product)
   };
 }
 
@@ -61,7 +66,11 @@ function initialStore(): ReviewStore {
     deliveryZones: reviewCatalogue.deliveryZones.map(zone => ({ ...zone, active: true })),
     checkoutOpen: true,
     tryOnAiEnabled: true,
-    tryOnDailyLimit: 150
+    tryOnDailyLimit: 40,
+    tryOnVisitorLimit: 4,
+    tryOnBudgetCents: 1000,
+    tryOnCostCents: 5,
+    tryOnSpentCents: 0
   };
 }
 
@@ -73,7 +82,11 @@ export async function reviewStore(): Promise<ReviewStore> {
     ...parsed,
     products: parsed.products.map(normalizeProduct),
     tryOnAiEnabled: parsed.tryOnAiEnabled ?? true,
-    tryOnDailyLimit: parsed.tryOnDailyLimit ?? 150
+    tryOnDailyLimit: parsed.tryOnDailyLimit ?? 40,
+    tryOnVisitorLimit: parsed.tryOnVisitorLimit ?? 4,
+    tryOnBudgetCents: parsed.tryOnBudgetCents ?? 1000,
+    tryOnCostCents: parsed.tryOnCostCents ?? 5,
+    tryOnSpentCents: parsed.tryOnSpentCents ?? 0
   };
 }
 

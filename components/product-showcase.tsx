@@ -51,6 +51,8 @@ type Props = {
   aiEnabled: boolean;
   liveAi: boolean;
   providerLabel: string;
+  visitorRemaining?: number;
+  visitorLimit?: number;
   initialTryOn?: boolean;
 };
 
@@ -121,7 +123,10 @@ async function preprocessUpload(file: File, slot: TryOnSlot): Promise<{ blob: Bl
   }
 }
 
-export function ProductShowcase({ product, mode, aiEnabled, liveAi, providerLabel, initialTryOn = false }: Props) {
+export function ProductShowcase({
+  product, mode, aiEnabled, liveAi, providerLabel,
+  visitorRemaining = 4, visitorLimit = 4, initialTryOn = false
+}: Props) {
   const resolved = useMemo(() => resolveTryOn(product), [product]);
   const canTryOn = resolved.enabled && aiEnabled;
 
@@ -165,6 +170,7 @@ export function ProductShowcase({ product, mode, aiEnabled, liveAi, providerLabe
     `Follow the ${resolved.guide.title.toLowerCase()} silhouette to try Size ${activeSize}.`
   );
   const [holdingOriginal, setHoldingOriginal] = useState(false);
+  const [remainingToday, setRemainingToday] = useState(visitorRemaining);
   const [savedSizes, setSavedSizes] = useState<SavedSizeLook[]>([]);
 
   const [bagMessage, setBagMessage] = useState('');
@@ -174,8 +180,8 @@ export function ProductShowcase({ product, mode, aiEnabled, liveAi, providerLabe
 
   const sizeHint = useMemo(() => suggestSize(colourVariants, heightCm, fitPref, build), [colourVariants, heightCm, fitPref, build]);
   const fitProfile = useMemo(
-    () => describeSizeFit(resolved.slot, resolved.fit, activeSize, heightCm, build),
-    [resolved.slot, resolved.fit, activeSize, heightCm, build]
+    () => describeSizeFit(resolved.slot, resolved.fit, activeSize, heightCm, build, product.name),
+    [resolved.slot, resolved.fit, activeSize, heightCm, build, product.name]
   );
 
   const previewReady = job?.status === 'ready' && (job.size ?? activeSize) === activeSize;
@@ -290,8 +296,11 @@ export function ProductShowcase({ product, mode, aiEnabled, liveAi, providerLabe
       else form.set('useSample', '1');
 
       const response = await fetch('/api/try-on/jobs', { method: 'POST', body: form });
-      const data = await response.json() as { job?: TryOnJobResponse; error?: string };
+      const data = await response.json() as { job?: TryOnJobResponse; visitor?: { remaining: number; limit: number }; error?: string };
       if (token !== pollAbortRef.current) return;
+      if (data.visitor && typeof data.visitor.remaining === 'number') {
+        setRemainingToday(data.visitor.remaining);
+      }
       if (!response.ok || !data.job) {
         setProcessing(false);
         setTryOnStatus(data.error || 'Could not start AI try-on generation.');
@@ -482,7 +491,7 @@ export function ProductShowcase({ product, mode, aiEnabled, liveAi, providerLabe
         <section className="product-tryon-panel" aria-label={`AI Try-On for ${product.name}`}>
           <div className="try-on-stage-heading">
             <div>
-              <p className="mini">{providerLabel}{job?.cacheHit ? ' · Cached' : ''}</p>
+              <p className="mini">{providerLabel}{job?.cacheHit ? ' · Cached' : ''} · {remainingToday} of {visitorLimit} previews left today</p>
               <h2>{liveResultUrl ? `Size ${activeSize} AI Fit` : photo ? 'Your photo' : resolved.guide.title}</h2>
             </div>
             <span className="try-on-status" data-ready={Boolean(liveResultUrl)}>

@@ -2,10 +2,11 @@ import 'server-only';
 import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { cookies, headers } from 'next/headers';
 import { secureEqual } from './auth';
 import { catalogue } from './catalogue';
 import { rows } from './db';
-import { reviewBucket, reviewStore } from './review-store';
+import { editReviewStore, reviewBucket, reviewStore } from './review-store';
 import { clientReview, localDemo, origin, runtime, setting } from './runtime';
 import { describeSizeFit, resolveTryOn } from './try-on';
 import { tryOnProvider } from './tryon-provider';
@@ -19,9 +20,20 @@ const SAMPLE_PORTRAIT_PATH = '/media/campaign/charcoal-portrait.webp';
 export type TryOnSettings = {
   aiEnabled: boolean;
   dailyLimit: number;
+  visitorLimit: number;
+  budgetCents: number;
+  costCents: number;
+  spentCents: number;
+  remainingCents: number;
   provider: TryOnProviderId;
   providerLabel: string;
   liveAi: boolean;
+};
+
+export type VisitorTryOnUsage = {
+  used: number;
+  limit: number;
+  remaining: number;
 };
 
 export type PublicTryOnJob = {
@@ -250,23 +262,126 @@ export async function tryOnSettings(): Promise<TryOnSettings> {
   const provider = tryOnProvider();
   if (clientReview()) {
     const store = await reviewStore();
+    const budgetCents = store.tryOnBudgetCents ?? 1000;
+    const costCents = store.tryOnCostCents ?? 5;
+    const spentCents = store.tryOnSpentCents ?? 0;
     return {
       aiEnabled: store.tryOnAiEnabled ?? true,
-      dailyLimit: store.tryOnDailyLimit ?? 150,
+      dailyLimit: store.tryOnDailyLimit ?? 40,
+      visitorLimit: store.tryOnVisitorLimit ?? 4,
+      budgetCents,
+      costCents,
+      spentCents,
+      remainingCents: Math.max(0, budgetCents - spentCents),
       provider: provider.id,
       providerLabel: provider.label,
       liveAi: provider.live
     };
   }
-  const [row] = await rows<{ try_on_ai_enabled: boolean; try_on_daily_limit: number }>(
-    'SELECT try_on_ai_enabled, try_on_daily_limit FROM shop_settings WHERE id = 1'
+  const [row] = await rows<{
+    try_on_ai_enabled: boolean;
+    try_on_daily_limit: number;
+    try_on_visitor_limit: number;
+    try_on_budget_cents: number;
+    try_on_cost_cents: number;
+    try_on_spent_cents: number;
+  }>(
+    'SELECT try_on_ai_enabled, try_on_daily_limit, try_on_visitor_limit, try_on_budget_cents, try_on_cost_cents, try_on_spent_cents FROM shop_settings WHERE id = 1'
   );
+  const budgetCents = row?.try_on_budget_cents ?? 1000;
+  const costCents = row?.try_on_cost_cents ?? 5;
+  const spentCents = row?.try_on_spent_cents ?? 0;
   return {
     aiEnabled: row?.try_on_ai_enabled ?? true,
-    dailyLimit: row?.try_on_daily_limit ?? 150,
+    dailyLimit: row?.try_on_daily_limit ?? 40,
+    visitorLimit: row?.try_on_visitor_limit ?? 4,
+    budgetCents,
+    costCents,
+    spentCents,
+    remainingCents: Math.max(0, budgetCents - spentCents),
     provider: provider.id,
     providerLabel: provider.label,
     liveAi: provider.live
+  };
+}
+
+const VISITOR_COOKIE = 'tentoes_tryon_vid';
+
+function utcDayKey() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function visitorQuotaKey(visitorHash: string) {
+  return `tryon-tmp/visitors/${utcDayKey()}/${visitorHash}.json`;
+}
+
+export async function resolveVisitorHash(ensureCookie = false): Promise<string> {
+  const h = await headers();
+  const ip = h.get('cf-connecting-ip') ?? h.get('x-real-ip') ?? 'local';
+  const jar = await cookies();
+  let vid = jar.get(VISITOR_COOKIE)?.value;
+  if (!vid || !/^[a-f\d-]{36}$/.test(vid)) {
+    vid = ensureCookie ? randomUUID() : '';
+    if (ensureCookie && vid) {
+      try {
+        jar.set(VISITOR_COOKIE, vid, {
+          httpOnly: true,
+          secure: origin().startsWith('https:'),
+          sameSite: 'lax',
+          path: '/',
+          maxAge: 60 * 60 * 24 * 30
+        });
+      } catch {
+        // ignore if called in a read-only server component context
+      }
+    }
+  }
+  return createHash('sha256').update(`tryon-visitor:${ip}:${vid}`).digest('hex').slice(0, 32);
+}
+
+async function getVisitorUsedToday(visitorHash: string): Promise<number> {
+  if (clientReview()) {
+    const obj = await reviewBucket().get(visitorQuotaKey(visitorHash));
+    if (!obj) return 0;
+    const data = await obj.json<{ count?: number }>();
+    return Number(data.count ?? 0);
+  }
+  const [row] = await rows<{ count: number }>(
+    "SELECT COUNT(*)::integer AS count FROM try_on_jobs WHERE visitor_hash = $1 AND NOT cache_hit AND created_at >= date_trunc('day', now())",
+    [visitorHash]
+  );
+  return row?.count ?? 0;
+}
+
+async function incrementReviewVisitorUsed(visitorHash: string, current: number) {
+  await reviewBucket().put(visitorQuotaKey(visitorHash), JSON.stringify({ count: current + 1, updatedAt: Date.now() }), {
+    httpMetadata: { contentType: 'application/json' }
+  });
+}
+
+async function recordLiveSpend(costCents: number) {
+  if (costCents <= 0) return;
+  if (clientReview()) {
+    try {
+      await editReviewStore(store => {
+        store.tryOnSpentCents = (store.tryOnSpentCents ?? 0) + costCents;
+      });
+    } catch {
+      // ignore ETag races on spend counter
+    }
+    return;
+  }
+  await rows('UPDATE shop_settings SET try_on_spent_cents = try_on_spent_cents + $1 WHERE id = 1', [costCents]);
+}
+
+export async function visitorTryOnUsage(): Promise<VisitorTryOnUsage> {
+  const [settings, visitorHash] = await Promise.all([tryOnSettings(), resolveVisitorHash(false)]);
+  const used = await getVisitorUsedToday(visitorHash);
+  const limit = settings.visitorLimit;
+  return {
+    used,
+    limit,
+    remaining: Math.max(0, limit - used)
   };
 }
 
@@ -320,7 +435,7 @@ async function downloadProviderImage(url: string, expiresAt: Date): Promise<stri
   return storeTempMedia(new Uint8Array(bytes), contentType, expiresAt);
 }
 
-export async function createTryOnJob(form: FormData): Promise<PublicTryOnJob> {
+export async function createTryOnJob(form: FormData, visitorHash?: string): Promise<{ job: PublicTryOnJob; visitor: VisitorTryOnUsage }> {
   const consent = form.get('consent');
   if (consent !== 'true' && consent !== '1' && consent !== 'on') {
     throw new InputError('Confirm photo privacy consent before creating a try-on preview.');
@@ -330,6 +445,7 @@ export async function createTryOnJob(form: FormData): Promise<PublicTryOnJob> {
   if (!settings.aiEnabled) {
     throw new InputError('AI Try-On is temporarily paused by Tentoes staff. Browse the collection and try again shortly.', 503);
   }
+  const activeVisitor = visitorHash ?? (await resolveVisitorHash(true));
 
   const slug = text(form.get('productSlug'), 'Product', 90);
   const colourRaw = form.get('colour');
@@ -384,10 +500,17 @@ export async function createTryOnJob(form: FormData): Promise<PublicTryOnJob> {
 
   const cacheKey = createHash('sha256')
     .update(personHashBytes)
-    .update(`|${product.id}|${colour ?? ''}|${chosenSize}|${heightCm}|${build}|${resolved.slot}|${resolved.garmentUrl}|${provider.id}|${provider.modelVersion}`)
+    .update(`|${product.id}|${colour ?? ''}|${chosenSize}|${heightCm}|${build}|${resolved.slot}|${resolved.fabric}|${resolved.garmentUrl}|${provider.id}|${provider.modelVersion}`)
     .digest('hex');
 
-  // 1. Check deduplication cache first (free & instant)
+  const visitorUsed = await getVisitorUsedToday(activeVisitor);
+  const visitorStats = (used: number): VisitorTryOnUsage => ({
+    used,
+    limit: settings.visitorLimit,
+    remaining: Math.max(0, settings.visitorLimit - used)
+  });
+
+  // 1. Check deduplication cache first (free & instant — does not count against visitor cap or credit)
   if (clientReview()) {
     const cachedRef = await reviewBucket().get(reviewCacheKey(cacheKey));
     if (cachedRef) {
@@ -395,7 +518,7 @@ export async function createTryOnJob(form: FormData): Promise<PublicTryOnJob> {
       if (Date.parse(ref.expiresAt) > Date.now()) {
         const cachedJob = await loadReviewJob(ref.jobId);
         if (cachedJob && cachedJob.status === 'ready') {
-          return toPublicJob({ ...cachedJob, cache_hit: true });
+          return { job: toPublicJob({ ...cachedJob, cache_hit: true }), visitor: visitorStats(visitorUsed) };
         }
       }
     }
@@ -410,17 +533,30 @@ export async function createTryOnJob(form: FormData): Promise<PublicTryOnJob> {
       const [recorded] = await rows<StoredJob>(`
         INSERT INTO try_on_jobs(
           id, cache_key, product_id, product_slug, colour, size, height_cm, body_build, slot, provider,
-          status, result_media_key, cache_hit, latency_ms, created_at, completed_at, expires_at
-        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'ready',$11,true,0,$12,$12,$13)
+          status, result_media_key, cache_hit, latency_ms, visitor_hash, created_at, completed_at, expires_at
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'ready',$11,true,0,$12,$13,$13,$14)
         RETURNING *`, [
         id, cacheKey, product.id, product.slug, colour, chosenSize, heightCm, build, resolved.slot, provider.id,
-        cached.result_media_key, now, cached.expires_at
+        cached.result_media_key, activeVisitor, now, cached.expires_at
       ]);
-      return toPublicJob(recorded);
+      return { job: toPublicJob(recorded), visitor: visitorStats(visitorUsed) };
     }
   }
 
-  // 2. Enforce global daily generation cap
+  // 2. Enforce per-visitor daily cap (only on fresh non-cached renders)
+  if (settings.visitorLimit > 0 && visitorUsed >= settings.visitorLimit) {
+    throw new InputError(`You have used all ${settings.visitorLimit} AI Try-On previews for today. Come back tomorrow or revisit a size you already generated.`, 429);
+  }
+  if (settings.visitorLimit === 0) {
+    throw new InputError('AI Try-On is currently paused by staff.', 503);
+  }
+
+  // 3. Enforce OpenAI / AI credit budget ceiling (live providers only)
+  if (provider.live && settings.budgetCents > 0 && settings.spentCents + settings.costCents > settings.budgetCents) {
+    throw new InputError('AI Try-On credit budget has been reached. Tentoes staff can top up the budget in Admin Settings.', 503);
+  }
+
+  // 4. Enforce global daily generation cap
   if (settings.dailyLimit > 0) {
     const todayCount = clientReview()
       ? await todayReviewJobCount()
@@ -434,7 +570,7 @@ export async function createTryOnJob(form: FormData): Promise<PublicTryOnJob> {
     throw new InputError('AI Try-On daily capacity is currently paused by staff.', 503);
   }
 
-  // 3. Load garment binary when calling live multimodal models (Gemini / OpenAI)
+  // 5. Load garment binary when calling live multimodal models (Gemini / OpenAI)
   const garmentUrl = resolved.garmentUrl.startsWith('http') ? resolved.garmentUrl : origin() + resolved.garmentUrl;
   const loadedGarment = provider.live ? await loadAssetBytes(resolved.garmentUrl) : null;
 
@@ -450,6 +586,7 @@ export async function createTryOnJob(form: FormData): Promise<PublicTryOnJob> {
     colour,
     slot: resolved.slot,
     fit: resolved.fit,
+    fabric: resolved.fabric,
     size: chosenSize,
     heightCm,
     build
@@ -474,6 +611,7 @@ export async function createTryOnJob(form: FormData): Promise<PublicTryOnJob> {
     }
     completedAt = new Date();
     latencyMs = Date.now() - startedAt;
+    if (provider.live) await recordLiveSpend(settings.costCents);
   } else if (submitted.status === 'failed') {
     completedAt = new Date();
     latencyMs = Date.now() - startedAt;
@@ -502,23 +640,25 @@ export async function createTryOnJob(form: FormData): Promise<PublicTryOnJob> {
     expires_at: expiresAt
   };
 
+  const countConsumed = status !== 'failed';
   if (clientReview()) {
     await saveReviewJob(stored);
-    return toPublicJob(stored);
+    if (countConsumed) await incrementReviewVisitorUsed(activeVisitor, visitorUsed);
+    return { job: toPublicJob(stored), visitor: visitorStats(countConsumed ? visitorUsed + 1 : visitorUsed) };
   }
 
   await rows(`
     INSERT INTO try_on_jobs(
       id, cache_key, product_id, product_slug, colour, size, height_cm, body_build, slot, provider, provider_job_id,
-      status, result_media_key, error_message, cache_hit, latency_ms, created_at, completed_at, expires_at
-    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,false,$15,$16,$17,$18)`, [
+      status, result_media_key, error_message, cache_hit, latency_ms, visitor_hash, created_at, completed_at, expires_at
+    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,false,$15,$16,$17,$18,$19)`, [
     stored.id, stored.cache_key, stored.product_id, stored.product_slug, stored.colour,
     stored.size, stored.height_cm, stored.body_build, stored.slot, stored.provider,
     stored.provider_job_id, stored.status, stored.result_media_key, stored.error_message,
-    stored.latency_ms, now, completedAt, expiresAt
+    stored.latency_ms, activeVisitor, now, completedAt, expiresAt
   ]);
 
-  return toPublicJob(stored);
+  return { job: toPublicJob(stored), visitor: visitorStats(countConsumed ? visitorUsed + 1 : visitorUsed) };
 }
 
 export async function getTryOnJob(rawId: string): Promise<PublicTryOnJob> {

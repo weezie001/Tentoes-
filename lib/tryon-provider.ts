@@ -1,7 +1,7 @@
 import 'server-only';
 import { setting } from './runtime';
-import { describeSizeFit } from './try-on';
-import type { TryOnBuild, TryOnFit, TryOnProviderId, TryOnSlot } from './types';
+import { describeSizeFit, fabricPhysicsPrompt } from './try-on';
+import type { TryOnBuild, TryOnFabric, TryOnFit, TryOnProviderId, TryOnSlot } from './types';
 
 export type TryOnSubmitInput = {
   personDataUri: string;
@@ -14,6 +14,7 @@ export type TryOnSubmitInput = {
   colour: string | null;
   slot: TryOnSlot;
   fit: TryOnFit;
+  fabric: TryOnFabric;
   size: string | null;
   heightCm: number;
   build: TryOnBuild;
@@ -65,18 +66,21 @@ function targetZoneInstruction(slot: TryOnSlot): string {
 }
 
 export function buildClothingOnlyPrompt(input: TryOnSubmitInput): string {
-  const fitProfile = describeSizeFit(input.slot, input.fit, input.size, input.heightCm, input.build);
+  const fitProfile = describeSizeFit(input.slot, input.fit, input.size, input.heightCm, input.build, input.productName);
+  const fabricSpec = fabricPhysicsPrompt(input.fabric);
   const colourLine = input.colour ? ` Garment colourway: ${input.colour}.` : '';
   return [
     `Edit Image 1 (the shopper's photo) to dress the person in the Tentoes apparel piece shown in Image 2 ("${input.productName}").${colourLine}`,
     targetZoneInstruction(input.slot),
-    `SIZE & FIT SPECIFICATION: ${fitProfile.promptGuidance}`,
+    'CRITICAL SILHOUETTE RESHAPE RULE: Do NOT lazily trace or preserve the outline/fit of the old garment in Image 1. You MUST physically redraw the garment boundaries (shrinking inward and reconstructing exposed arms/waistband/background for smaller sizes, or expanding outward and downward over arms/hips/shoes for larger sizes) so the chosen size difference is immediately obvious.',
+    `SIZE & FIT SPECIFICATION:\n${fitProfile.promptGuidance}`,
+    fabricSpec,
     'STRICT FIDELITY RULES:',
-    '1. Change ONLY the target apparel zone — nothing else in Image 1 may be altered.',
-    '2. Reproduce the exact graphics, typography, embroidery, logos, colours, and fabric texture from Image 2 accurately without inventing or misspelling text.',
+    '1. Change ONLY the target apparel zone (and reconstruct background/skin newly revealed if the new size is smaller) — never change face, hair, body frame, hands, pose, lighting, or other garments.',
+    '2. Reproduce the exact graphics, typography, embroidery, logos, colours, and weave texture from Image 2 accurately without inventing or misspelling text.',
     '3. Match Image 1’s exact lighting direction, colour temperature, shadows, skin tone, camera lens, and background.',
-    '4. Render photorealistic cloth drape, natural folds, seams, and occlusion (arms, neck, hair, or waist overlapping naturally). Never paste a flat cutout or sticker.'
-  ].join('\n');
+    '4. Render photorealistic cloth drape, natural folds, seams, and occlusion (arms, hands, neck, hair, or waist overlapping naturally). Never paste a flat cutout or sticker.'
+  ].join('\n\n');
 }
 
 function geminiAdapter(apiKey: string): TryOnProviderAdapter {
@@ -167,7 +171,7 @@ function extForType(contentType: string) {
 
 function openaiAdapter(apiKey: string): TryOnProviderAdapter {
   const model = setting('OPENAI_TRYON_MODEL') || 'gpt-image-2';
-  const modelVersion = setting('TRYON_MODEL_VERSION') || model;
+  const modelVersion = setting('TRYON_MODEL_VERSION') || (model + '-fit-v2');
   return {
     id: 'openai',
     label: 'OpenAI Generative Try-On',

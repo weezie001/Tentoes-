@@ -2,9 +2,11 @@ export type StoreMode = 'preview' | 'rehearsal' | 'test' | 'live';
 export const fulfillmentSteps = ['unfulfilled', 'processing', 'dispatched', 'delivered'] as const;
 export const tryOnSlots = ['upper_body', 'lower_body', 'full_body', 'headwear', 'footwear', 'accessory'] as const;
 export const tryOnFits = ['oversized', 'regular', 'boxy'] as const;
+export const tryOnFabrics = ['heavyweight_cotton', 'denim', 'utility_nylon', 'athletic_mesh', 'heavy_fleece', 'ribbed_knit'] as const;
 export const tryOnBuilds = ['slim', 'regular', 'athletic', 'broad'] as const;
 export type TryOnSlot = typeof tryOnSlots[number];
 export type TryOnFit = typeof tryOnFits[number];
+export type TryOnFabric = typeof tryOnFabrics[number];
 export type TryOnBuild = typeof tryOnBuilds[number];
 export type TryOnProviderId = 'gemini' | 'openai' | 'fashn' | 'fal' | 'rehearsal';
 export type TryOnJobStatus = 'queued' | 'processing' | 'ready' | 'failed';
@@ -32,6 +34,7 @@ export type Product = {
   try_on_slot?: TryOnSlot | null;
   try_on_garment_url?: string | null;
   try_on_fit?: TryOnFit | null;
+  try_on_fabric?: TryOnFabric | null;
   variants: Variant[];
 };
 

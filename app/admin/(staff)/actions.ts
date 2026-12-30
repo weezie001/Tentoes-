@@ -12,7 +12,7 @@ import { type Order, reconcile } from '@/lib/orders';
 import { cancelReviewOrder, fulfillReviewOrder } from '@/lib/review-orders';
 import { editReviewStore, type ReviewProduct } from '@/lib/review-store';
 import { clientReview, localDemo, origin, paymentMode } from '@/lib/runtime';
-import { fulfillmentSteps, tryOnFits, tryOnSlots, type TryOnFit, type TryOnSlot } from '@/lib/types';
+import { fulfillmentSteps, tryOnFabrics, tryOnFits, tryOnSlots, type TryOnFabric, type TryOnFit, type TryOnSlot } from '@/lib/types';
 import { InputError, integer, text, uuid } from '@/lib/validation';
 
 function toggle(form: FormData, key: string) {
@@ -65,6 +65,8 @@ export async function saveProduct(form: FormData) {
     const tryOnSlot: TryOnSlot = (tryOnSlots as readonly string[]).includes(rawSlot) ? (rawSlot as TryOnSlot) : 'upper_body';
     const rawFit = String(form.get('try_on_fit') ?? 'regular');
     const tryOnFit: TryOnFit = (tryOnFits as readonly string[]).includes(rawFit) ? (rawFit as TryOnFit) : 'regular';
+    const rawFabric = String(form.get('try_on_fabric') ?? '');
+    const tryOnFabric: TryOnFabric | null = (tryOnFabrics as readonly string[]).includes(rawFabric) ? (rawFabric as TryOnFabric) : null;
     const tryOnPhoto = form.get('try_on_photo');
     const uploadedTryOnPhoto = tryOnPhoto instanceof File && tryOnPhoto.size > 0 ? await storePhoto(tryOnPhoto) : undefined;
     if (clientReview()) {
@@ -83,6 +85,7 @@ export async function saveProduct(form: FormData) {
           try_on_slot: tryOnSlot,
           try_on_garment_url: uploadedTryOnPhoto ?? existing?.try_on_garment_url ?? null,
           try_on_fit: tryOnFit,
+          try_on_fabric: tryOnFabric,
           variants: existing?.variants ?? []
         };
         if (existing) store.products[index] = product;
@@ -96,14 +99,15 @@ export async function saveProduct(form: FormData) {
     if (claimed) throw new InputError('This slug is already used.');
     const image = await productImage(form, existing?.image_url);
     const tryOnGarmentUrl = uploadedTryOnPhoto ?? existing?.try_on_garment_url ?? null;
-    await rows(`INSERT INTO products(id, slug, name, description, collection, price_kobo, image_url, image_alt, status, show_on_rack, rack_order, try_on_enabled, try_on_slot, try_on_garment_url, try_on_fit)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) ON CONFLICT(id) DO UPDATE SET
+    await rows(`INSERT INTO products(id, slug, name, description, collection, price_kobo, image_url, image_alt, status, show_on_rack, rack_order, try_on_enabled, try_on_slot, try_on_garment_url, try_on_fit, try_on_fabric)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) ON CONFLICT(id) DO UPDATE SET
       slug = EXCLUDED.slug, name = EXCLUDED.name, description = EXCLUDED.description, collection = EXCLUDED.collection,
       price_kobo = EXCLUDED.price_kobo, image_url = EXCLUDED.image_url, image_alt = EXCLUDED.image_alt,
       status = EXCLUDED.status, show_on_rack = EXCLUDED.show_on_rack, rack_order = EXCLUDED.rack_order,
       try_on_enabled = EXCLUDED.try_on_enabled, try_on_slot = EXCLUDED.try_on_slot,
-      try_on_garment_url = EXCLUDED.try_on_garment_url, try_on_fit = EXCLUDED.try_on_fit, updated_at = now()`,
-      [id, slug, name, description, collection, price, image, alt, status, showOnRack, rackOrder, tryOnEnabled, tryOnSlot, tryOnGarmentUrl, tryOnFit]);
+      try_on_garment_url = EXCLUDED.try_on_garment_url, try_on_fit = EXCLUDED.try_on_fit,
+      try_on_fabric = EXCLUDED.try_on_fabric, updated_at = now()`,
+      [id, slug, name, description, collection, price, image, alt, status, showOnRack, rackOrder, tryOnEnabled, tryOnSlot, tryOnGarmentUrl, tryOnFit, tryOnFabric]);
   });
 }
 
@@ -312,14 +316,37 @@ export async function saveTryOnSettings(form: FormData) {
   await record('/admin/settings', async () => {
     const enabled = toggle(form, 'try_on_ai_enabled');
     const dailyLimit = integer(form.get('try_on_daily_limit'), 'Daily try-on limit', 0, 100000);
+    const visitorLimit = integer(form.get('try_on_visitor_limit'), 'Per-visitor daily limit', 0, 1000);
+    const budgetDollars = Number(form.get('try_on_budget_usd') ?? '10');
+    if (!Number.isFinite(budgetDollars) || budgetDollars < 0 || budgetDollars > 100000) {
+      throw new InputError('OpenAI credit budget must be between $0 and $100,000.');
+    }
+    const costCents = integer(form.get('try_on_cost_cents'), 'Estimated cost per render (cents)', 1, 500);
+    const budgetCents = Math.round(budgetDollars * 100);
+    const resetSpent = toggle(form, 'reset_spent');
+
     if (clientReview()) {
       await editReviewStore(store => {
         store.tryOnAiEnabled = enabled;
         store.tryOnDailyLimit = dailyLimit;
+        store.tryOnVisitorLimit = visitorLimit;
+        store.tryOnBudgetCents = budgetCents;
+        store.tryOnCostCents = costCents;
+        if (resetSpent) store.tryOnSpentCents = 0;
       });
       return;
     }
-    await rows('UPDATE shop_settings SET try_on_ai_enabled = $1, try_on_daily_limit = $2 WHERE id = 1', [enabled, dailyLimit]);
+    await rows(
+      `UPDATE shop_settings SET
+        try_on_ai_enabled = $1,
+        try_on_daily_limit = $2,
+        try_on_visitor_limit = $3,
+        try_on_budget_cents = $4,
+        try_on_cost_cents = $5,
+        try_on_spent_cents = CASE WHEN $6::boolean THEN 0 ELSE try_on_spent_cents END
+       WHERE id = 1`,
+      [enabled, dailyLimit, visitorLimit, budgetCents, costCents, resetSpent]
+    );
   });
 }
 

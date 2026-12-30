@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { ProductShowcase } from '@/components/product-showcase';
 import { catalogue, storefrontMode } from '@/lib/catalogue';
 import { siteOrigin } from '@/lib/runtime';
-import { tryOnSettings } from '@/lib/tryon-jobs';
+import { tryOnSettings, visitorTryOnUsage } from '@/lib/tryon-jobs';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,7 +37,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProductPage({ params, searchParams }: Props) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
-  const [products, mode, tryOn] = await Promise.all([catalogue(slug), storefrontMode(), tryOnSettings()]);
+  const [products, mode, tryOn, visitor] = await Promise.all([
+    catalogue(slug), storefrontMode(), tryOnSettings(), visitorTryOnUsage()
+  ]);
   const product = products[0];
   if (!product) notFound();
   const base = siteOrigin();
@@ -68,6 +70,8 @@ export default async function ProductPage({ params, searchParams }: Props) {
         aiEnabled={tryOn.aiEnabled}
         liveAi={tryOn.liveAi}
         providerLabel={tryOn.providerLabel}
+        visitorRemaining={visitor.remaining}
+        visitorLimit={visitor.limit}
         initialTryOn={query.tryon === '1' || query.tryon === 'true'}
       />
     </>

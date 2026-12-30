@@ -96,7 +96,7 @@ export default async function Dashboard() {
 
     <section className="staff-box">
       <div className="spread"><h2>AI Try-On Studio</h2><Link href="/admin/settings" className="underlined">Manage Try-On</Link></div>
-      <p>Provider: <strong>{tryOnConfig.providerLabel}</strong> · Status: <strong>{tryOnConfig.aiEnabled ? 'Active' : 'Paused'}</strong> · Today: <strong>{tryOnStats.todayJobs}/{tryOnConfig.dailyLimit}</strong> · Cache hit rate: <strong>{cacheRate}%</strong>{tryOnStats.avgLatencyMs !== null ? ` · Avg render: ${tryOnStats.avgLatencyMs} ms` : ''}.</p>
+      <p>Provider: <strong>{tryOnConfig.providerLabel}</strong> · Status: <strong>{tryOnConfig.aiEnabled ? 'Active' : 'Paused'}</strong> · Today: <strong>{tryOnStats.todayJobs}/{tryOnConfig.dailyLimit}</strong> · Per-visitor: <strong>{tryOnConfig.visitorLimit}/day</strong> · Est. credit left: <strong>${(tryOnConfig.remainingCents / 100).toFixed(2)}</strong> · Cache hit rate: <strong>{cacheRate}%</strong>{tryOnStats.avgLatencyMs !== null ? ` · Avg render: ${tryOnStats.avgLatencyMs} ms` : ''}.</p>
     </section>
 
     {lowStock.length > 0 && (

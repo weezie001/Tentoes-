@@ -35,12 +35,25 @@ export default async function StaffSettings({ searchParams }: { searchParams: Pr
       {!sample && !paymentMode() && <p className="notice">A Paystack key matching this environment is required to open checkout.</p>}
       <form action={saveSales} className="form-sheet staff-form"><label className="checkbox"><input name="sales" type="checkbox" defaultChecked={mode !== 'preview'} /> Open checkout</label><button className="button dark">Save sales mode</button></form>
     </section>
-    <section className="staff-box"><div className="spread"><h2>AI Try-On Studio</h2><Status value={tryOn.aiEnabled ? (tryOn.liveAi ? 'live' : 'rehearsal') : 'draft'} /></div>
-      <p>Active provider: <strong>{tryOn.providerLabel}</strong>. Today&rsquo;s fresh renders: <strong>{metrics.todayJobs} / {tryOn.dailyLimit}</strong> ({metrics.cacheHits} instant cache hits, {metrics.bagConversions} bag adds).</p>
-      {!tryOn.liveAi && <p className="notice">Set <code>GEMINI_API_KEY</code> (recommended), <code>OPENAI_API_KEY</code>, <code>FASHN_API_KEY</code>, or <code>FAL_KEY</code> in Worker secrets to enable live size-aware AI image generation.</p>}
+    <section className="staff-box"><div className="spread"><h2>AI Try-On Studio &amp; Spend Guardrails</h2><Status value={tryOn.aiEnabled ? (tryOn.liveAi ? 'live' : 'rehearsal') : 'draft'} /></div>
+      <p>
+        Active provider: <strong>{tryOn.providerLabel}</strong> · Today&rsquo;s fresh renders: <strong>{metrics.todayJobs} / {tryOn.dailyLimit}</strong> ({metrics.cacheHits} free cache hits, {metrics.bagConversions} bag adds).
+      </p>
+      <p>
+        Credit budget tracker: <strong>${(tryOn.spentCents / 100).toFixed(2)} est. spent</strong> · <strong>${(tryOn.remainingCents / 100).toFixed(2)} est. remaining</strong> of ${(tryOn.budgetCents / 100).toFixed(2)} cap (~{Math.floor(tryOn.remainingCents / Math.max(1, tryOn.costCents))} renders left). Auto-pauses if budget is reached.
+      </p>
+      {!tryOn.liveAi && <p className="notice">Set <code>GEMINI_API_KEY</code>, <code>OPENAI_API_KEY</code>, <code>FASHN_API_KEY</code>, or <code>FAL_KEY</code> in Worker secrets to enable live size-aware AI image generation.</p>}
       <form action={saveTryOnSettings} className="form-sheet staff-form">
         <label className="checkbox"><input name="try_on_ai_enabled" type="checkbox" defaultChecked={tryOn.aiEnabled} /> Enable AI Try-On Studio</label>
-        <label>Daily generation cap <small>Global limit for non-cached renders per UTC day</small><input name="try_on_daily_limit" type="number" min="0" max="100000" required defaultValue={tryOn.dailyLimit} /></label>
+        <div className="field-pair">
+          <label>Daily global cap <small>Max fresh renders across all visitors per UTC day</small><input name="try_on_daily_limit" type="number" min="0" max="100000" required defaultValue={tryOn.dailyLimit} /></label>
+          <label>Per-visitor daily cap <small>Max fresh renders per shopper per 24h (cached repeats stay free)</small><input name="try_on_visitor_limit" type="number" min="0" max="1000" required defaultValue={tryOn.visitorLimit} /></label>
+        </div>
+        <div className="field-pair">
+          <label>OpenAI credit budget (USD) <small>Auto-pauses live AI when estimated spend hits this cap (0 = unlimited)</small><input name="try_on_budget_usd" type="number" min="0" max="100000" step="0.5" required defaultValue={(tryOn.budgetCents / 100).toFixed(2)} /></label>
+          <label>Est. cost per render (USD cents) <small>gpt-image-2 medium ≈ 5¢ ($0.05)</small><input name="try_on_cost_cents" type="number" min="1" max="500" required defaultValue={tryOn.costCents} /></label>
+        </div>
+        <label className="checkbox"><input name="reset_spent" type="checkbox" /> Reset estimated spent counter to $0.00 (use after topping up credits)</label>
         <button className="button dark">Save Try-On settings</button>
       </form>
     </section>
