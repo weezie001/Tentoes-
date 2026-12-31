@@ -306,16 +306,30 @@ export type SizeFitProfile = {
   promptGuidance: string;
 };
 
-function bottomsDeltaSpec(cleanSize: string, delta: number, heightCm: number, build: TryOnBuild, isShorts: boolean): SizeFitProfile {
-  const hemSmall = isShorts
-    ? 'hem ends cleanly ABOVE the knee revealing more of the lower thigh/knee'
-    : 'tapered ankle cuff breaks cleanly right at the top of the shoe with minimal fabric bunching';
-  const hemMid = isShorts
-    ? 'hem lands squarely at mid-knee with clean streetwear balance'
-    : 'straight leg hem rests neatly over the top of the shoe with one subtle break';
-  const hemLarge = isShorts
-    ? 'wide boxy legs drop BELOW the knee with heavy streetwear drape and wide leg openings'
-    : 'wide baggy legs pool and stack heavily over the top of the sneakers with deep horizontal and vertical fabric folds';
+function bottomsDeltaSpec(cleanSize: string, delta: number, heightCm: number, build: TryOnBuild, explicitShorts: boolean): SizeFitProfile {
+  const shortScale = delta <= -1
+    ? 'snugger thigh contour and shorter hem ending cleanly ABOVE the knee (reconstruct bare knees and lower legs)'
+    : delta >= 1.5
+      ? 'very wide, boxy baggy leg openings dropping JUST BELOW the knee with heavy streetwear drape (keep bare lower calves exposed — NEVER extend into long pants)'
+      : delta >= 0.5
+        ? 'roomy wide-leg streetwear shorts dropping to the bottom of the knee / just below knee (keep bare lower calves exposed — NEVER extend into long pants)'
+        : 'clean straight streetwear shorts landing squarely at mid-knee with bare lower calves visible';
+
+  const longScale = delta <= -1
+    ? 'slimmer leg contour with tapered ankle hem breaking cleanly right at the top of the shoe with minimal bunching'
+    : delta >= 1.5
+      ? 'very wide balloon/baggy leg volume with deep vertical folds pooling and stacking heavily over the top of the shoes'
+      : delta >= 0.5
+        ? 'loose straight-wide leg drape stacking cleanly over the top of the shoes'
+        : 'clean straight leg width resting neatly over the top of the shoe with one subtle break';
+
+  const legRule = explicitShorts
+    ? `• SHORTS LOCK (STRICT): Image 2 is SHORTS — NEVER turn them into long pants. Completely erase any old long trousers below the short hem and reconstruct natural bare knees/calves matching Image 1's skin tone and lighting. Scale: ${shortScale}.`
+    : [
+        '• INSPECT IMAGE 2 BOTTOMS TYPE FIRST (NEVER CHANGE SHORTS INTO PANTS OR PANTS INTO SHORTS):',
+        `  - IF Image 2 shows SHORTS: Keep them 100% as SHORTS with bare lower legs/calves exposed (erase old long trousers and reconstruct realistic bare legs/skin). Apply ${shortScale}.`,
+        `  - IF Image 2 shows FULL-LENGTH TROUSERS / JEANS / JOGGERS: Keep them 100% FULL-LENGTH down to the shoes (never shorten into shorts). Apply ${longScale}.`
+      ].join('\n');
 
   if (delta <= -1) {
     return {
@@ -323,9 +337,9 @@ function bottomsDeltaSpec(cleanSize: string, delta: number, heightCm: number, bu
       deltaLabel: 'Slim cut (-1)',
       promptGuidance: [
         `SIZE ${cleanSize} ON ${heightCm} cm ${build.toUpperCase()} BUILD — VISIBLY SLIM / CLOSER-CUT BOTTOMS:`,
-        '• SILHOUETTE RESHAPE: Narrow the waist, hips, and legs inward compared to Image 1 (reconstruct exposed background around the narrower leg silhouette).',
+        '• SILHOUETTE RESHAPE: Narrow the waist, hips, and legs inward compared to Image 1 (reconstruct exposed background around the narrower silhouette).',
         '• WAIST & RISE: Snug waistband sitting cleanly at the natural hip bone with a higher, crisp rise and zero crotch drop.',
-        `• THIGHS & HEM: Slimmer leg contour hugging the thighs with light horizontal crease tension; ${hemSmall}.`
+        legRule
       ].join('\n')
     };
   }
@@ -335,9 +349,9 @@ function bottomsDeltaSpec(cleanSize: string, delta: number, heightCm: number, bu
       deltaLabel: 'Extra-baggy (+2)',
       promptGuidance: [
         `SIZE ${cleanSize} ON ${heightCm} cm ${build.toUpperCase()} BUILD — DRAMATICALLY OVERSIZED / WIDE BAGGY STREETWEAR BOTTOMS:`,
-        '• SILHOUETTE RESHAPE: Visibly expand the hip, thigh, and leg width outward well beyond Image 1’s original pants outline.',
+        '• SILHOUETTE RESHAPE: Visibly expand the hip, thigh, and leg width outward well beyond Image 1’s original bottoms outline.',
         '• WAIST & RISE: Relaxed low-slung streetwear rise with a visibly dropped crotch and generous volume across the seat and thighs.',
-        `• LEGS & HEM: Very wide balloon/baggy leg volume with deep sculptural vertical folds; ${hemLarge}.`
+        legRule
       ].join('\n')
     };
   }
@@ -347,9 +361,9 @@ function bottomsDeltaSpec(cleanSize: string, delta: number, heightCm: number, bu
       deltaLabel: 'Baggy (+1)',
       promptGuidance: [
         `SIZE ${cleanSize} ON ${heightCm} cm ${build.toUpperCase()} BUILD — RELAXED BAGGY STREETWEAR BOTTOMS:`,
-        '• SILHOUETTE RESHAPE: Widen the thigh and knee volume noticeably beyond a fitted cut.',
+        '• SILHOUETTE RESHAPE: Widen the thigh and leg volume noticeably beyond a fitted cut.',
         '• WAIST & RISE: Slightly relaxed rise with roomy hip/thigh ease and sturdy pocket volume.',
-        `• LEGS & HEM: Loose straight-wide leg drape; ${hemLarge}.`
+        legRule
       ].join('\n')
     };
   }
@@ -359,9 +373,49 @@ function bottomsDeltaSpec(cleanSize: string, delta: number, heightCm: number, bu
     promptGuidance: [
       `SIZE ${cleanSize} ON ${heightCm} cm ${build.toUpperCase()} BUILD — TRUE-TO-SIZE STRAIGHT STREETWEAR BOTTOMS:`,
       '• WAIST & RISE: Balanced natural streetwear rise sitting neatly at the waist.',
-      `• LEGS & HEM: Clean straight leg width with comfortable thigh room; ${hemMid}.`
+      legRule
     ].join('\n')
   };
+}
+
+function upperSleeveAndShoulderRule(delta: number, explicitSleeveless: boolean): string {
+  const sleevelessScale = delta <= -1
+    ? 'narrower shoulder straps sitting cleanly inside the shoulder bone, snug high armholes close under the armpit, and full bare arms/shoulders exposed'
+    : delta >= 2
+      ? 'wider boxy streetwear shoulder straps reaching the outer shoulder edge (still 100% SLEEVELESS with zero sleeve fabric hanging onto the bicep), deeper/wider dropped armholes showing airy underarm room, and full bare arms exposed'
+      : delta >= 1
+        ? 'slightly wider boxy shoulder straps to the shoulder edge (100% SLEEVELESS, zero sleeves), noticeably deeper relaxed armholes, and full bare arms exposed'
+        : 'balanced classic muscle-tank strap width aligned at the shoulder with clean mid-depth armholes and full bare arms exposed';
+
+  if (explicitSleeveless) {
+    return [
+      '• SLEEVELESS / ARMLESS LOCK (STRICT — ZERO SLEEVES): Image 2 is a SLEEVELESS TANK / ARMLESS TOP. NEVER add sleeves of any length. Completely remove any sleeves from the shopper’s original shirt in Image 1 and realistically reconstruct their bare shoulders, deltoids, and full bare arms matching Image 1’s skin tone and lighting.',
+      `• STRAPS & ARMHOLES: ${sleevelessScale}.`
+    ].join('\n');
+  }
+
+  const shortScale = delta <= -1
+    ? 'shoulder seams right on the natural shoulder bone (zero drop) with short close-fitting sleeves ending HIGH on the upper bicep exposing most of the arm'
+    : delta >= 2
+      ? 'deeply dropped shoulder seams 2.5–3.5 inches off the shoulder bone with wide boxy short sleeves extending all the way down to or slightly past the elbow crease'
+      : delta >= 1
+        ? 'clearly dropped shoulder seams 1.5–2.5 inches past the shoulder edge with wide boxy short sleeves ending just above or at the elbow'
+        : 'shoulder seams at the natural shoulder edge with classic mid-bicep short sleeves well above the elbow';
+
+  const longScale = delta <= -1
+    ? 'shoulder seams right on the shoulder bone with slim close-fitting FULL WRIST-LENGTH sleeves and cuffs ending crisply right at the wrist bone (zero bunching)'
+    : delta >= 2
+      ? 'deeply dropped shoulder seams with very wide, roomy, billowing FULL WRIST-LENGTH sleeves whose ribbed/structured cuffs stack and bunch heavily over the wrist/top of the hand (NEVER shorten into short/elbow sleeves)'
+      : delta >= 1
+        ? 'dropped shoulder seams with relaxed wide FULL WRIST-LENGTH sleeves that stack gently above the wrist cuffs (NEVER shorten into short/elbow sleeves)'
+        : 'natural shoulder alignment with clean FULL WRIST-LENGTH sleeves ending neatly at the wrist cuffs';
+
+  return [
+    '• INSPECT IMAGE 2 SLEEVE ARCHITECTURE FIRST (ABSOLUTE PRIORITY — NEVER ADD OR REMOVE SLEEVES):',
+    `  - IF Image 2 is SLEEVELESS / ARMLESS (tank/vest): KEEP 100% SLEEVELESS — erase the shopper’s old sleeves and reconstruct bare shoulders and bare arms. Apply: ${sleevelessScale}.`,
+    `  - IF Image 2 has SHORT SLEEVES (tee/polo/jersey): Keep short sleeves and apply: ${shortScale}.`,
+    `  - IF Image 2 has LONG SLEEVES (hoodie/jacket/overshirt/long-sleeve top): KEEP FULL WRIST-LENGTH SLEEVES WITH ORIGINAL CUFFS INTACT — NEVER chop them to elbow/short sleeves. Apply: ${longScale}.`
+  ].join('\n');
 }
 
 export function describeSizeFit(
@@ -412,12 +466,15 @@ export function describeSizeFit(
     }
   }
 
-  const isShorts = /short/i.test(productName);
+  const explicitShorts = /\bshort(s)?\b/i.test(productName);
+  const explicitSleeveless = /\b(sleeveless|tank|vest|muscle)\b/i.test(productName);
   if (slot === 'lower_body') {
-    return bottomsDeltaSpec(cleanSize, delta, heightCm, build, isShorts);
+    return bottomsDeltaSpec(cleanSize, delta, heightCm, build, explicitShorts);
   }
 
   // Upper body & Full body: keep strong visual separation between XS/S, M, L, XL, XXL
+  // while strictly respecting Image 2's sleeve architecture (sleeveless vs short vs long)
+  const sleeveRule = upperSleeveAndShoulderRule(delta, explicitSleeveless);
   const upperSpec = (() => {
     if (delta <= -1) {
       return {
@@ -425,11 +482,10 @@ export function describeSizeFit(
         deltaLabel: 'Fitted / cropped (-1)',
         promptGuidance: [
           `SIZE ${cleanSize} ON ${heightCm} cm ${build.toUpperCase()} BUILD — VISIBLY SMALL / FITTED STREETWEAR SILHOUETTE (MUST LOOK CLEARLY SMALLER THAN M/L/XL):`,
-          '• SILHOUETTE RESHAPE: Physically SHRINK the garment inward compared to Image 1’s original shirt outline — reconstruct exposed bare skin on the upper arms, narrower waist sides, exposed waistband/belt, and background where the smaller garment no longer covers.',
-          '• SHOULDERS: Shoulder seams sit tightly right on or slightly inward of the natural shoulder bone (zero shoulder drop).',
-          '• SLEEVES: Short, close-fitting sleeves ending HIGH on the upper bicep — exposing most of the bare bicep and forearm.',
-          '• TORSO & HEM: Narrow chest hugging the ribcage and waist closely with zero baggy drape; short cropped hem stopping RIGHT AT OR SLIGHTLY ABOVE the belt/waistline, fully exposing the jeans waistband and pockets.',
-          '• GRAPHIC SCALE: Because the garment canvas is narrow, the front artwork spans almost edge-to-edge across the chest with very little blank fabric margin.'
+          '• SILHOUETTE RESHAPE: Physically SHRINK the garment inward compared to Image 1’s original shirt outline — reconstruct exposed bare skin, narrower waist sides, exposed waistband/belt, and background where the smaller garment no longer covers.',
+          sleeveRule,
+          '• TORSO & HEM: Narrow chest hugging the ribcage and waist closely with zero baggy drape; short cropped hem stopping RIGHT AT OR SLIGHTLY ABOVE the belt/waistline, fully exposing the bottoms waistband and pockets.',
+          '• GRAPHIC SCALE: Because the garment canvas is narrow, the artwork spans almost edge-to-edge across the body with very little blank fabric margin.'
         ].join('\n')
       };
     }
@@ -439,10 +495,9 @@ export function describeSizeFit(
         deltaLabel: 'Heavy oversized (+2)',
         promptGuidance: [
           `SIZE ${cleanSize} ON ${heightCm} cm ${build.toUpperCase()} BUILD — DRAMATICALLY OVERSIZED / HEAVY BAGGY STREETWEAR SILHOUETTE (MUST LOOK OBVIOUSLY BIGGER THAN S/M/L):`,
-          '• SILHOUETTE RESHAPE: Physically EXPAND the garment outward and downward far beyond Image 1’s original shirt outline over the arms, sides, and upper hips.',
-          '• SHOULDERS: Deeply dropped shoulder seams falling 2.5–3.5 inches OFF the shoulder bone down onto the upper arm.',
-          '• SLEEVES: Wide, boxy, elbow-length sleeves hanging ALL THE WAY DOWN to or past the elbow crease, completely hiding the upper arms.',
-          '• TORSO & HEM: Very wide billowing boxy torso with visible air space around the waist and heavy vertical drape folds; LONG hem dropping WELL BELOW the hips/mid-fly, completely covering the jeans waistband and top of the front pockets.',
+          '• SILHOUETTE RESHAPE: Physically EXPAND the garment’s torso width and hem length outward and downward far beyond Image 1’s original shirt outline (while strictly obeying the sleeve architecture of Image 2).',
+          sleeveRule,
+          '• TORSO & HEM: Very wide billowing boxy torso with visible air space around the waist and heavy vertical drape folds; LONG hem dropping WELL BELOW the hips/mid-fly, completely covering the waistband and top of the front pockets.',
           '• GRAPHIC SCALE: Keep the printed artwork at its real physical screen-print size so there is visibly generous blank fabric margin around the graphic on this huge garment canvas.'
         ].join('\n')
       };
@@ -453,11 +508,10 @@ export function describeSizeFit(
         deltaLabel: 'Oversized boxy (+1)',
         promptGuidance: [
           `SIZE ${cleanSize} ON ${heightCm} cm ${build.toUpperCase()} BUILD — NOTICEABLY OVERSIZED BOXY STREETWEAR SILHOUETTE:`,
-          '• SILHOUETTE RESHAPE: Expand the shoulders, sleeves, chest width, and length outward beyond a standard fitted tee.',
-          '• SHOULDERS: Clearly dropped shoulder seams 1.5–2.5 inches past the shoulder edge.',
-          '• SLEEVES: Wide boxy sleeves ending right above or at the elbow crease.',
+          '• SILHOUETTE RESHAPE: Expand the torso width, volume, and hem length noticeably beyond a standard fitted cut (while strictly obeying the sleeve architecture of Image 2).',
+          sleeveRule,
           '• TORSO & HEM: Roomy boxy chest and waist drape with deep gravity folds; lower hem falling past the belt line covering the waistband and upper pocket edge.',
-          '• GRAPHIC SCALE: Real-size chest print framed by noticeably wide blank fabric margins on left, right, and bottom.'
+          '• GRAPHIC SCALE: Real-size print framed by noticeably wide blank fabric margins on left, right, and bottom.'
         ].join('\n')
       };
     }
@@ -467,15 +521,14 @@ export function describeSizeFit(
       deltaLabel: 'True to size',
       promptGuidance: [
         `SIZE ${cleanSize} ON ${heightCm} cm ${build.toUpperCase()} BUILD — STANDARD TRUE-TO-SIZE ${baseNote.toUpperCase()} FIT:`,
-        '• SHOULDERS: Shoulder seams align cleanly at the natural shoulder edge (at most 0.5 inch ease).',
-        '• SLEEVES: Classic mid-bicep sleeve length ending well above the elbow.',
+        sleeveRule,
         '• TORSO & HEM: Comfortable straight torso without excessive billowing; hem rests cleanly right over the top of the waistband without covering the pockets.'
       ].join('\n')
     };
   })();
 
   if (slot === 'full_body') {
-    const lowerPart = bottomsDeltaSpec(cleanSize, delta, heightCm, build, isShorts);
+    const lowerPart = bottomsDeltaSpec(cleanSize, delta, heightCm, build, explicitShorts);
     return {
       summary: upperSpec.summary,
       deltaLabel: upperSpec.deltaLabel,

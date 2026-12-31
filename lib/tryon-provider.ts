@@ -72,11 +72,18 @@ export function buildClothingOnlyPrompt(input: TryOnSubmitInput): string {
   return [
     `Edit Image 1 (the shopper's photo) to dress the person in the Tentoes apparel piece shown in Image 2 ("${input.productName}").${colourLine}`,
     targetZoneInstruction(input.slot),
-    'CRITICAL SILHOUETTE RESHAPE RULE: Do NOT lazily trace or preserve the outline/fit of the old garment in Image 1. You MUST physically redraw the garment boundaries (shrinking inward and reconstructing exposed arms/waistband/background for smaller sizes, or expanding outward and downward over arms/hips/shoes for larger sizes) so the chosen size difference is immediately obvious.',
+    [
+      'GARMENT ARCHITECTURE LOCK (HIGHEST PRIORITY — NEVER VIOLATE):',
+      'Image 2 defines the exact garment structure and cut. You MUST preserve its exact construction verbatim:',
+      '• SLEEVES: If Image 2 is SLEEVELESS / ARMLESS (tank/vest), NEVER add sleeves — erase the shopper’s old sleeves from Image 1 and realistically reconstruct bare shoulders and full bare arms. If Image 2 has LONG SLEEVES (hoodie/jacket/overshirt), keep FULL WRIST-LENGTH sleeves and cuffs intact — NEVER shorten them into short or elbow sleeves. If Image 2 has SHORT SLEEVES, keep short sleeves.',
+      '• BOTTOMS LENGTH: If Image 2 shows SHORTS (solo or inside a tracksuit/set), NEVER turn them into long pants — erase old trousers below the short hem and realistically reconstruct bare knees/calves. If Image 2 shows FULL-LENGTH pants/jeans, keep them full-length to the shoes.',
+      '• HARDWARE & DETAILS: Preserve exact hood, collar/neckline, ribbed cuffs, kangaroo/cargo pockets, zippers, buttons, fabric weave, and exact graphic/logo placement from Image 2.'
+    ].join('\n'),
+    'CRITICAL SILHOUETTE RESHAPE RULE: While strictly obeying the Garment Architecture Lock above, do NOT lazily trace the outline/fit of the old garment in Image 1. Physically redraw the garment’s volume, width, and hem drop (shrinking inward and reconstructing exposed skin/waistband/background for smaller sizes, or expanding outward and downward for larger sizes) so the chosen size difference is immediately obvious.',
     `SIZE & FIT SPECIFICATION:\n${fitProfile.promptGuidance}`,
     fabricSpec,
     'STRICT FIDELITY RULES:',
-    '1. Change ONLY the target apparel zone (and reconstruct background/skin newly revealed if the new size is smaller) — never change face, hair, body frame, hands, pose, lighting, or other garments.',
+    '1. Change ONLY the target apparel zone (and reconstruct bare skin/background newly revealed if Image 2 covers less area, such as a sleeveless tank or shorts, or if the chosen size is smaller) — never change face, hair, body frame, hands, pose, lighting, or other garments.',
     '2. Reproduce the exact graphics, typography, embroidery, logos, colours, and weave texture from Image 2 accurately without inventing or misspelling text.',
     '3. Match Image 1’s exact lighting direction, colour temperature, shadows, skin tone, camera lens, and background.',
     '4. Render photorealistic cloth drape, natural folds, seams, and occlusion (arms, hands, neck, hair, or waist overlapping naturally). Never paste a flat cutout or sticker.'
@@ -85,7 +92,7 @@ export function buildClothingOnlyPrompt(input: TryOnSubmitInput): string {
 
 function geminiAdapter(apiKey: string): TryOnProviderAdapter {
   const model = setting('GEMINI_TRYON_MODEL') || 'gemini-2.5-flash-image';
-  const modelVersion = setting('TRYON_MODEL_VERSION') || model;
+  const modelVersion = setting('TRYON_MODEL_VERSION') || (model + '-fit-v3');
   return {
     id: 'gemini',
     label: 'Gemini Generative Try-On',
@@ -171,7 +178,7 @@ function extForType(contentType: string) {
 
 function openaiAdapter(apiKey: string): TryOnProviderAdapter {
   const model = setting('OPENAI_TRYON_MODEL') || 'gpt-image-2';
-  const modelVersion = setting('TRYON_MODEL_VERSION') || (model + '-fit-v2');
+  const modelVersion = setting('TRYON_MODEL_VERSION') || (model + '-fit-v3');
   return {
     id: 'openai',
     label: 'OpenAI Generative Try-On',
