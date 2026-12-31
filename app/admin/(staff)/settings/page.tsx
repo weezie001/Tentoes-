@@ -50,8 +50,8 @@ export default async function StaffSettings({ searchParams }: { searchParams: Pr
           <label>Per-visitor daily cap <small>Max fresh renders per shopper per 24h (cached repeats stay free)</small><input name="try_on_visitor_limit" type="number" min="0" max="1000" required defaultValue={tryOn.visitorLimit} /></label>
         </div>
         <div className="field-pair">
-          <label>OpenAI credit budget (USD) <small>Auto-pauses live AI when estimated spend hits this cap (0 = unlimited)</small><input name="try_on_budget_usd" type="number" min="0" max="100000" step="0.5" required defaultValue={(tryOn.budgetCents / 100).toFixed(2)} /></label>
-          <label>Est. cost per render (USD cents) <small>gpt-image-2 medium ≈ 5¢ ($0.05)</small><input name="try_on_cost_cents" type="number" min="1" max="500" required defaultValue={tryOn.costCents} /></label>
+          <label>OpenAI credit budget (USD) <small>Auto-pauses live AI when estimated spend hits this cap (0 = unlimited)</small><input name="try_on_budget_usd" type="number" min="0" max="100000" step="0.01" required defaultValue={(tryOn.budgetCents / 100).toFixed(2)} /></label>
+          <label>Est. cost per render (USD cents) <small>gpt-image-2 medium ≈ 6¢ ($0.06)</small><input name="try_on_cost_cents" type="number" min="1" max="500" required defaultValue={tryOn.costCents} /></label>
         </div>
         <label className="checkbox"><input name="reset_spent" type="checkbox" /> Reset estimated spent counter to $0.00 (use after topping up credits)</label>
         <button className="button dark">Save Try-On settings</button>
